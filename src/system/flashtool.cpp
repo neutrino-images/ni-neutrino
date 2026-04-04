@@ -26,6 +26,7 @@
 #include <system/flashtool.h>
 #include <system/fsmounter.h>
 #include <system/helpers.h>
+#include <system/debug.h>
 #include <system/progressscale.h>
 #include <eitd/sectionsd.h>
 
@@ -598,9 +599,9 @@ bool CFlashTool::check_md5(const std::string &filename, const std::string &smd5)
 
 void CFlashTool::reboot()
 {
-	printf("CFlashTool::reboot: start\n");
+	dprintf(DEBUG_NORMAL, "[CFlashTool] [%s - %d] reboot start\n", __func__, __LINE__);
 	::reboot(RB_AUTOBOOT);
-	printf("CFlashTool::reboot: done\n");
+	dprintf(DEBUG_NORMAL, "[CFlashTool] [%s - %d] reboot returned\n", __func__, __LINE__);
 	::exit(0);
 }
 
