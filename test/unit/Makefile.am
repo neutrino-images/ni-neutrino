@@ -390,6 +390,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-xmltv-auto-lock.sh \
 	scan/check-parental-ui.sh \
 	scan/check-version-answers.sh \
 	scan/check-list-reader-threads.sh scan/block.awk \
@@ -601,6 +602,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-xmltv-auto-lock \
 	scan-parental-ui \
 	scan-version-answers \
 	scan-list-reader-threads \
@@ -807,6 +809,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-xmltv-auto-lock:
+	@$(SHELL) $(srcdir)/scan/check-xmltv-auto-lock.sh $(top_srcdir)
 
 scan-parental-ui:
 	@$(SHELL) $(srcdir)/scan/check-parental-ui.sh $(top_srcdir)
