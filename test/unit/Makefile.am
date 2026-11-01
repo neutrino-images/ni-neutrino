@@ -168,6 +168,7 @@ coreapi_tests_SOURCES = \
 	driver/test_eventframe.cpp \
 	driver/test_tsaudiotype.cpp \
 	driver/test_streamformat.cpp \
+	driver/test_recordtuner.cpp \
 	coreapi/test_eventbus.cpp \
 	coreapi/test_messagebridge.cpp \
 	coreapi/test_channels.cpp \
@@ -284,6 +285,9 @@ coreapi_tests_SOURCES = \
 # of them is reached because nothing here calls the install function each defines.
 # settingssource_real.o is the one adapter that is driven: it needs the program's
 # settings struct and a table, both of which a case builds.
+# recordtuner.o is what a recording decides about the live frontend, plain code
+# over values read off the box, linked so the cases drive the object the
+# program runs.
 # rcinput.o carries the message queue under test; abstime.o is the only object it
 # needs besides the stubs in test_postmsg.cpp. commandsink_real.o comes out of the
 # archive with it, which is why that adapter lives in a file of its own.
@@ -344,6 +348,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/driver/rcinput.o \
 	$(top_builddir)/src/driver/abstime.o \
 	$(top_builddir)/src/driver/tsaudiotype.o \
+	$(top_builddir)/src/driver/recordtuner.o \
 	$(top_builddir)/lib/libmd5sum/libmd5sum.a \
 	$(top_builddir)/lib/libconfigfile/libconfigfile.a \
 	$(top_builddir)/lib/timerdclient/libtimerdclient.a \
@@ -394,6 +399,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-record-tuner.sh \
 	scan/check-xmltv-auto-lock.sh \
 	scan/check-parental-ui.sh \
 	scan/check-version-answers.sh \
@@ -606,6 +612,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-record-tuner \
 	scan-xmltv-auto-lock \
 	scan-parental-ui \
 	scan-version-answers \
@@ -813,6 +820,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-record-tuner:
+	@$(SHELL) $(srcdir)/scan/check-record-tuner.sh $(top_srcdir)
 
 scan-xmltv-auto-lock:
 	@$(SHELL) $(srcdir)/scan/check-xmltv-auto-lock.sh $(top_srcdir)
