@@ -26,6 +26,7 @@ libzapit_a_SOURCES = \
 	femanager.cpp \
 	frontend.cpp \
 	getservices.cpp \
+	livetp.cpp \
 	pat.cpp \
 	scanbat.cpp \
 	scan.cpp \

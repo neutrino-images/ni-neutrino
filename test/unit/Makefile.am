@@ -161,6 +161,7 @@ coreapi_tests_SOURCES = \
 	zapit/test_zapitclient_getpids.cpp \
 	zapit/test_zapitclient_bouquetwrite.cpp \
 	zapit/test_zapitclient_await.cpp \
+	zapit/test_livetp.cpp \
 	system/test_atomicfile.cpp \
 	system/test_heldmessages.cpp \
 	system/test_name_ending.cpp \
@@ -344,6 +345,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/lib/jsoncpp/libjsoncpp.a \
 	$(top_builddir)/src/zapit/channel.o \
 	$(top_builddir)/src/zapit/fbc.o \
+	$(top_builddir)/src/zapit/livetp.o \
 	$(top_builddir)/src/zapit/client/libzapitclient.a \
 	$(top_builddir)/src/driver/rcinput.o \
 	$(top_builddir)/src/driver/abstime.o \
@@ -399,6 +401,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-live-displaced.sh \
 	scan/check-record-tuner.sh \
 	scan/check-xmltv-auto-lock.sh \
 	scan/check-parental-ui.sh \
@@ -612,6 +615,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-live-displaced \
 	scan-record-tuner \
 	scan-xmltv-auto-lock \
 	scan-parental-ui \
@@ -820,6 +824,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-live-displaced:
+	@$(SHELL) $(srcdir)/scan/check-live-displaced.sh $(top_srcdir)
 
 scan-record-tuner:
 	@$(SHELL) $(srcdir)/scan/check-record-tuner.sh $(top_srcdir)
