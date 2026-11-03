@@ -714,6 +714,13 @@ bool CStreamManager::AddClient(int connfd)
 	if (!parsed)
 		return false;
 
+	/* Room for ten reads in each client's socket, for one that joins a
+	   running stream as for the one that starts it, asked for before the
+	   reader can send to it: the reader does not wait for a client. */
+	int sendsize = 10*IN_SIZE;
+	unsigned int m = sizeof(sendsize);
+	setsockopt(connfd, SOL_SOCKET, SO_SNDBUF, (void *)&sendsize, m);
+
 	streammap_iterator_t it = streams.find(channel_id);
 	if (it != streams.end()) {
 		it->second->AddClient(connfd);
@@ -727,9 +734,6 @@ bool CStreamManager::AddClient(int connfd)
 			stream->is_e2_stream = is_e2;
 		}
 
-		int sendsize = 10*IN_SIZE;
-		unsigned int m = sizeof(sendsize);
-		setsockopt(connfd, SOL_SOCKET, SO_SNDBUF, (void *)&sendsize, m);
 		if (stream->Open() && stream->Start())
 			streams.insert(streammap_pair_t(channel_id, stream));
 		else
