@@ -620,7 +620,16 @@ bool CStreamManager::Parse(int fd, stream_pids_t &pids, t_channel_id &chid, CFro
 		return false;
 	}
 
-	PreparePids(channel, pids, is_e2);
+	{
+		// zapit deletes a channel's audio tracks under the channel lock
+		// when it zaps away from it: the lookup and the copy of the pids
+		// hold that lock, and take no other inside it
+		CServiceManager::ChannelGuard guard;
+		channel = CServiceManager::getInstance()->FindChannel(chid);
+		if (!channel)
+			return false;
+		PreparePids(channel, pids, is_e2);
+	}
 
 	return !pids.empty();
 }
