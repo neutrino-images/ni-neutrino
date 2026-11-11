@@ -404,6 +404,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-record-shutdown.sh \
 	scan/check-timer-epgid.sh \
 	scan/check-live-displaced.sh \
 	scan/check-record-tuner.sh \
@@ -619,6 +620,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-record-shutdown \
 	scan-timer-epgid \
 	scan-live-displaced \
 	scan-record-tuner \
@@ -829,6 +831,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-record-shutdown:
+	@$(SHELL) $(srcdir)/scan/check-record-shutdown.sh $(top_srcdir)
 
 scan-timer-epgid:
 	@$(SHELL) $(srcdir)/scan/check-timer-epgid.sh $(top_srcdir)
