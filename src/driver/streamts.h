@@ -146,7 +146,10 @@ class CStreamManager : public OpenThreads::Thread
 		void	CheckStandby(bool enter);
 		CFrontend * FindFrontend(CZapitChannel * channel);
 		bool	StopAll();
-		void	RemoveClient(int fd);
+		/* Removes the client on fd; answers whether that ended the last
+		   stream, decided under the manager's lock. A descriptor whose
+		   stream is gone already ends nothing. */
+		bool	RemoveClient(int fd);
 		void	run();
 		CStreamManager();
 	public:
