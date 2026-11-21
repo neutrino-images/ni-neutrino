@@ -109,6 +109,7 @@ class CMoviePlayerGui : public CMenuTarget
 		std::string resolution;
 		std::string header;//cookie
 		std::string decryption_keys;//CENC/ClearKey kid:key[,kid:key...]
+		std::string drmhandler_parameters;//drmhandler parameters (JSON)
 		int res1;
 		int bandwidth;
 	} livestream_info_struct_t;
@@ -191,6 +192,7 @@ class CMoviePlayerGui : public CMenuTarget
 
 	std::string	cookie_header;
 	std::string	decryption_keys;
+	std::string	drmhandler_parameters;
 	std::string	info_1, info_2;
 	std::string    	currentaudioname;
 	bool		playing;
@@ -316,6 +318,7 @@ class CMoviePlayerGui : public CMenuTarget
 #endif
 	bool getAudioName(int pid, std::string &apidtitle);
 	void getCurrentAudioName( bool file_player, std::string &audioname);
+	unsigned short playerAudioPid();
 	void addAudioFormat(int count, std::string &apidtitle, bool& enabled );
 
 	void handleMovieBrowser(neutrino_msg_t msg, int position = 0);
@@ -353,7 +356,7 @@ class CMoviePlayerGui : public CMenuTarget
 	static bool classifyWebtvDnsErrorText(const std::string &text, const std::string &source_url, webtv_error_reason_t &reason, std::string &host);
 	bool selectLivestream(std::vector<livestream_info_t> &streamList, int res, livestream_info_t* info);
 	bool scriptGetUrl(const std::string &script, const std::string &file, std::vector<livestream_info_t> &streamList, std::string *error_string = NULL, const std::string &display_name = std::string(), bool show_hint = true);
-	bool getLiveUrlDetailed(const std::string &url, const std::string &script, std::string &realUrl, std::string &_pretty_name, std::string &info1, std::string &info2, std::string &header, std::string &url2, webtv_error_reason_t *failure_reason = NULL, std::string *failure_host = NULL, std::string *failure_message = NULL, std::string *keys_out = NULL, bool show_hint = true);
+	bool getLiveUrlDetailed(const std::string &url, const std::string &script, std::string &realUrl, std::string &_pretty_name, std::string &info1, std::string &info2, std::string &header, std::string &url2, webtv_error_reason_t *failure_reason = NULL, std::string *failure_host = NULL, std::string *failure_message = NULL, std::string *keys_out = NULL, std::string *drmhandler_params_out = NULL, bool show_hint = true);
 #if HAVE_CST_HARDWARE
 	bool fh_mediafile_id(const char *fname);
 #endif
