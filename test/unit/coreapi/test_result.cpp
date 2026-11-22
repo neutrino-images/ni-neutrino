@@ -207,6 +207,7 @@ const Walked kWalked[] = {
 	CODE(PluginNotAllowed),
 	CODE(SettingsSectionNotAllowed),
 	CODE(SettingsSectionDenied),
+	CODE(NotFromThisBox),
 	CODE(CommandNotStarted),
 	CODE(CommandOutputUnreadable),
 	CODE(Timeout),
