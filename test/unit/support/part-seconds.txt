@@ -115,6 +115,7 @@ httpd/test_webconfig.cpp	1000
 httpd/test_webtv.cpp	4000
 httpd/test_xmltv.cpp	0
 lib/connection/test_basicclient.cpp	2000
+lib/libupnpclient/test_upnpclient.cpp	20000
 lib/timerdclient/test_timerdannounce.cpp	0
 support/test_counts.cpp	0
 support/test_httpclient.cpp	0

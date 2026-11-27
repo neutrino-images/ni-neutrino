@@ -124,6 +124,15 @@ MCP_TEST_SOURCES = \
 	$(OAUTH_TESTS) \
 	$(MCP_GROUP_TESTS)
 
+# The UPnP client is only built with --enable-upnp.
+UPNP_TEST_SOURCES = \
+	lib/libupnpclient/test_upnpclient.cpp
+
+if ENABLE_UPNP
+UPNP_TESTS = $(UPNP_TEST_SOURCES)
+UPNP_LIBS = $(top_builddir)/lib/libupnpclient/libupnpclient.a
+endif
+
 if ENABLE_MCP
 MCP_TESTS = $(MCP_TEST_SOURCES)
 AM_CPPFLAGS += -DCOREAPI_COUNTS_OVERLAY='"$(srcdir)/support/counts-mcp.txt"'
@@ -237,6 +246,7 @@ coreapi_tests_SOURCES = \
 	httpd/test_webtv.cpp \
 	httpd/test_byterange.cpp \
 	$(MCP_TESTS) \
+	$(UPNP_TESTS) \
 	coreapi/test_browserplay.cpp \
 	coreapi/test_browserstream.cpp \
 	coreapi/test_storagefile.cpp \
@@ -300,9 +310,12 @@ coreapi_tests_SOURCES = \
 # host name and default route helpers.o reads.
 # libutil answers the pseudo terminal helpers.o opens; a C library before 2.34
 # keeps it outside libc.
+# The UPnP client parses its answers with the XML tree library, so it comes
+# before that.
 coreapi_tests_LDADD = \
 	$(top_builddir)/src/httpd/libhttpd.a \
 	$(top_builddir)/src/coreapi/libcoreapi.a \
+	$(UPNP_LIBS) \
 	$(top_builddir)/lib/xmltree/libxmltree.a \
 	$(top_builddir)/src/system/helpers.o \
 	$(top_builddir)/src/system/httptool.o \
@@ -584,7 +597,7 @@ scan-sources:
 		case " $(MCP_TEST_SOURCES) " in *" $$f "*) ;; *) echo $$f;; esac; done`; \
 	test -z "$$stray" || { echo "not in MCP_TEST_SOURCES: $$stray" >&2; exit 1; }
 	@orphan=`cd $(srcdir) && find . -name 'test_*.cpp' | sed 's|^\./||' | sort | while read f; do \
-		case " $(coreapi_tests_SOURCES) $(MCP_TEST_SOURCES) " in *" $$f "*) ;; *) echo $$f;; esac; done`; \
+		case " $(coreapi_tests_SOURCES) $(MCP_TEST_SOURCES) $(UPNP_TEST_SOURCES) " in *" $$f "*) ;; *) echo $$f;; esac; done`; \
 	test -z "$$orphan" || { echo "not in coreapi_tests_SOURCES: $$orphan" >&2; exit 1; }
 
 scan-hook:
