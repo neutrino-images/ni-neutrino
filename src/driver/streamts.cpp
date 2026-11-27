@@ -56,6 +56,7 @@
 #include <zapit/pat.h>
 #include <driver/streamts.h>
 #include <driver/record.h>
+#include <driver/streamformat.h>
 #ifdef HAVE_SOFTCSA
 #include <driver/softcsa/softcsa_config.h>
 #include <driver/softcsa/softcsa_manager.h>
@@ -1067,11 +1068,7 @@ bool CStreamStream::Open()
 #else
 	const char *hls = "hls";
 #endif
-	if (!strstr(ifcx->iformat->name, hls) &&
-			!strstr(ifcx->iformat->name, "mpegts") &&
-			!strstr(ifcx->iformat->name, "matroska") &&
-			!strstr(ifcx->iformat->name, "avi") &&
-			!strstr(ifcx->iformat->name, "mp4")) {
+	if (!streamInputSupported(ifcx->iformat->name, hls)) {
 		printf("%s: not supported format [%s]!\n", __FUNCTION__, ifcx->iformat->name);
 		avformat_close_input(&ifcx);
 		return false;

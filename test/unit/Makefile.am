@@ -158,6 +158,7 @@ coreapi_tests_SOURCES = \
 	system/test_atomicfile.cpp \
 	driver/test_postmsg.cpp \
 	driver/test_tsaudiotype.cpp \
+	driver/test_streamformat.cpp \
 	coreapi/test_eventbus.cpp \
 	coreapi/test_messagebridge.cpp \
 	coreapi/test_channels.cpp \
