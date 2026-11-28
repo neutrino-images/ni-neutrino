@@ -2343,20 +2343,23 @@ static bool isPythonScript(const std::string &script)
 	return hasSuffix(script, ".py");
 }
 
-bool CMoviePlayerGui::scriptGetUrl(const std::string &script, const std::string &file, std::vector<livestream_info_t> &streamList, std::string *error_string, const std::string &display_name)
+bool CMoviePlayerGui::scriptGetUrl(const std::string &script, const std::string &file, std::vector<livestream_info_t> &streamList, std::string *error_string, const std::string &display_name, bool show_hint)
 {
-	std::string hint_text = g_Locale->getText(LOCALE_LIVESTREAM_READ_DATA);
-	if (!display_name.empty()) {
-		hint_text += "\n";
-		hint_text += display_name;
-	}
+	CHint* box = NULL;
+	if (show_hint) {
+		std::string hint_text = g_Locale->getText(LOCALE_LIVESTREAM_READ_DATA);
+		if (!display_name.empty()) {
+			hint_text += "\n";
+			hint_text += display_name;
+		}
 
-	CHint* box = new CHint(hint_text.c_str(), true, NEUTRINO_ICON_LOADER);
-	box->paint();
-	/* the hint covers the data fetch only: while the script shows a
-	 * menu or message of its own, the hint and its loader animation
-	 * would otherwise keep painting over it */
-	ScriptUi::setListener(&CMoviePlayerGui::liveUrlHintToggle, box);
+		box = new CHint(hint_text.c_str(), true, NEUTRINO_ICON_LOADER);
+		box->paint();
+		/* the hint covers the data fetch only: while the script shows a
+		 * menu or message of its own, the hint and its loader animation
+		 * would otherwise keep painting over it */
+		ScriptUi::setListener(&CMoviePlayerGui::liveUrlHintToggle, box);
+	}
 
 	std::string result_code = "";
 	std::string result_string = "";
@@ -2383,7 +2386,8 @@ bool CMoviePlayerGui::scriptGetUrl(const std::string &script, const std::string 
 		delete lua;
 #endif
 	}
-	ScriptUi::setListener(NULL, NULL);
+	if (box)
+		ScriptUi::setListener(NULL, NULL);
 	if ((result_code != "0") || result_string.empty()) {
 		if (error_string) {
 			if (!script_error_text.empty())
@@ -2555,7 +2559,7 @@ bool CMoviePlayerGui::selectLivestream(std::vector<livestream_info_t> &streamLis
 	return false;
 }
 
-bool CMoviePlayerGui::getLiveUrlDetailed(const std::string &url, const std::string &script, std::string &realUrl, std::string &_pretty_name, std::string &info1, std::string &info2, std::string &header, std::string &url2, webtv_error_reason_t *failure_reason, std::string *failure_host, std::string *failure_message, std::string *keys_out)
+bool CMoviePlayerGui::getLiveUrlDetailed(const std::string &url, const std::string &script, std::string &realUrl, std::string &_pretty_name, std::string &info1, std::string &info2, std::string &header, std::string &url2, webtv_error_reason_t *failure_reason, std::string *failure_host, std::string *failure_message, std::string *keys_out, bool show_hint)
 {
 	std::vector<livestream_info_t> liveStreamList;
 	livestream_info_t info;
@@ -2626,7 +2630,7 @@ bool CMoviePlayerGui::getLiveUrlDetailed(const std::string &url, const std::stri
 		printf(">>>>> [%s:%s:%d] script error: %s is neither a .lua nor a .py file\n", __file__, __func__, __LINE__, _script.c_str());
 		return false;
 	}
-	if (!scriptGetUrl(_script, url, liveStreamList, &script_error, _pretty_name)) {
+	if (!scriptGetUrl(_script, url, liveStreamList, &script_error, _pretty_name, show_hint)) {
 		printf(">>>>> [%s:%s:%d] %s script error\n", __file__, __func__, __LINE__, isPythonScript(_script) ? "python" : "lua");
 		if (!script_error.empty()) {
 			webtv_error_reason_t script_reason = WEBTV_ERROR_NONE;
@@ -2687,7 +2691,7 @@ bool CMoviePlayerGui::getLiveUrlDetailed(const std::string &url, const std::stri
 
 bool CMoviePlayerGui::getLiveUrl(const std::string &url, const std::string &script, std::string &realUrl, std::string &_pretty_name, std::string &info1, std::string &info2, std::string &header, std::string &url2)
 {
-	return getLiveUrlDetailed(url, script, realUrl, _pretty_name, info1, info2, header, url2, NULL, NULL, NULL);
+	return getLiveUrlDetailed(url, script, realUrl, _pretty_name, info1, info2, header, url2, NULL, NULL, NULL, NULL, false);
 }
 
 bool CMoviePlayerGui::PlayBackgroundStart(const std::string &file, const std::string &name, t_channel_id chan, const std::string &script)
