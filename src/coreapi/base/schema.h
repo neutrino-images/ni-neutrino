@@ -913,11 +913,11 @@ public:
 		}, avail_);
 	}
 
-	constexpr RowBuilder defaultValue(const char *text) const
+	constexpr RowBuilder defaultValue(const char *v) const
 	{
 		return RowBuilder(Descriptor{
 			d_.key, d_.type, d_.section, d_.label_key, d_.hint_key, d_.min, d_.max, d_.values,
-			d_.value_count, d_.default_int, text, d_.needs_restart, d_.secret, d_.conditions,
+			d_.value_count, d_.default_int, v, d_.needs_restart, d_.secret, d_.conditions,
 			d_.condition_count, d_.field, d_.unit_key, d_.text, d_.choices_from, d_.min_now,
 			d_.max_now, d_.default_fn, d_.read_outside, d_.menu_label_key, d_.label_from, d_.group
 		}, avail_);
