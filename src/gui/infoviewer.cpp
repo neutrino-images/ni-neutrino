@@ -79,7 +79,7 @@
 #include <zapit/femanager.h>
 #include <zapit/zapit.h>
 #include <eitd/sectionsd.h>
-#include <hardware/video.h>
+#include <video_hal.h>
 
 #include <driver/screen_max.h>
 

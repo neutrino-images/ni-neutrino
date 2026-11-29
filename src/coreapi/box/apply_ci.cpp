@@ -111,7 +111,7 @@ Status runCi()
 	}
 #endif
 
-#if HAVE_LIBSTB_HAL
+#if !HAVE_CST_HARDWARE
 	for (unsigned i = 0; i < slots; i++)
 	{
 		const int slot = (int) i;

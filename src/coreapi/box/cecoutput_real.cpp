@@ -22,7 +22,7 @@
 
 #include "coreapi/box/apply_cec.h"
 
-#include <hardware/video.h>
+#include <video_hal.h>
 
 extern cVideo *videoDecoder;
 

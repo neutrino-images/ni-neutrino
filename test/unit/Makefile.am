@@ -495,7 +495,7 @@ settings-locales.txt: FORCE
 # The hardware libraries are read beside the tree's own source, because a screen
 # states a choice under a name one of them declares.
 settings-choices.txt: FORCE
-	@$(SHELL) $(srcdir)/scan/extract-choices.sh $(top_srcdir)/src $(top_srcdir)/lib > $@.tmp && mv -f $@.tmp $@ || { rm -f $@.tmp $@; exit 1; }
+	@$(SHELL) $(srcdir)/scan/extract-choices.sh $(top_srcdir)/src $(top_srcdir)/lib $(STB_HAL_CST) > $@.tmp && mv -f $@.tmp $@ || { rm -f $@.tmp $@; exit 1; }
 
 # The label the screens state beside a setting they offer as neither a range nor
 # a table of choices, which is what the two scans above cannot reach.
@@ -624,13 +624,14 @@ scan-fieldtypes:
 
 # A table may name a constant of the hardware library, and the coolstream
 # library is not the one this build was configured with, so its headers are
-# named here for the compilations that define its hardware. They come last:
-# every other compilation finds its own library's headers first. The scan asks
-# only whether a row compiles, so one of the two series stands for both.
+# named here for the compilations that define its hardware. The script puts them
+# first there and nowhere else: some carry names libstb-hal has too. The scan
+# asks only whether a row compiles, so one of the two series stands for both
+# (libstb-hal's headers take hd2 without BOXMODEL_CST_HD1).
 scan-hardware:
-	@$(SHELL) $(srcdir)/scan/check-hardware.sh "$(CXX)" $(top_builddir)/config.h $(top_srcdir)/src/coreapi/settings \
-		$(DEFS) $(AM_CPPFLAGS) $(AM_CXXFLAGS) -I$(top_srcdir)/src/coreapi \
-		-I$(top_srcdir)/lib/hardware/coolstream/hd2/libcoolstream -I$(top_srcdir)/lib/hardware/coolstream
+	@CST_CPPFLAGS="-I$(STB_HAL_CST)/hd2" \
+		$(SHELL) $(srcdir)/scan/check-hardware.sh "$(CXX)" $(top_builddir)/config.h $(top_srcdir)/src/coreapi/settings \
+		$(DEFS) $(AM_CPPFLAGS) $(AM_CXXFLAGS) -I$(top_srcdir)/src/coreapi
 	@test -z "`awk -f $(srcdir)/scan/pastes.awk $(srcdir)/scan/fixtures/pastes/cannot.h`" \
 		|| { echo "pastes.awk names a paste that cannot spell a build condition" >&2; exit 1; }
 	@for d in PASTE_PREFIX PASTE_SUFFIX PASTE_BOTH PASTE_SPLIT PASTE_QUOTED; do \

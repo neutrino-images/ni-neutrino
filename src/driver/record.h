@@ -34,7 +34,7 @@
 #include <driver/movieinfo.h>
 #include <gui/widget/menue.h>
 
-#include <hardware/record.h>
+#include <record_hal.h>
 
 #include <OpenThreads/Mutex>
 #include <OpenThreads/Thread>

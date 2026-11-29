@@ -22,9 +22,9 @@
 
 #include "coreapi/box/apply_audio.h"
 
-#include <hardware/audio.h>
-#include <hardware/dmx.h>
-#include <hardware/video.h>
+#include <audio_hal.h>
+#include <dmx_hal.h>
+#include <video_hal.h>
 #include <zapit/client/zapitclient.h>
 #include <zapit/zapit.h>
 

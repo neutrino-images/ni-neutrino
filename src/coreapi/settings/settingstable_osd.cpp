@@ -25,7 +25,7 @@
 #include "coreapi/base/deps.h"
 #include "coreapi/box/apply_osd.h"
 
-#include <hardware/video.h>
+#include <video_hal.h>
 
 namespace coreapi
 {

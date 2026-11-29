@@ -42,7 +42,7 @@
 #include "femanager.h"
 #include "fbc.h"
 #include "capmt.h"
-#include <hardware/dmx.h>
+#include <dmx_hal.h>
 #include <OpenThreads/ScopedLock>
 
 static int fedebug = 0;

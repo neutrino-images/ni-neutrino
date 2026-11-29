@@ -12,7 +12,7 @@
 #include <global.h>
 #include <neutrino.h>
 #include <gui/pipsetup.h>
-#include <hardware/video.h>
+#include <video_hal.h>
 #include <gui/widget/settingitem.h>
 
 #include <cstdio>

@@ -65,10 +65,10 @@
 #include <pwrmngr.h>
 #endif
 
-#include <hardware/audio.h>
-#include <hardware/ca.h>
-#include <hardware/dmx.h>
-#include <hardware/video.h>
+#include <audio_hal.h>
+#include <ca_hal.h>
+#include <dmx_hal.h>
+#include <video_hal.h>
 
 #include <driver/abstime.h>
 #include <system/set_threadname.h>

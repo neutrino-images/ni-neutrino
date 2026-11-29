@@ -25,7 +25,7 @@
 
 #include <system/settings.h>
 
-#include <hardware/video.h>
+#include <video_hal.h>
 
 extern SNeutrinoSettings g_settings;
 

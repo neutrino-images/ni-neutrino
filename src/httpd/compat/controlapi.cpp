@@ -60,7 +60,7 @@ extern CPictureViewer *g_PicViewer;
 #include "httpd/compat/standby.h"
 #include "httpd/compat/neutrinoapi.h"
 #include "httpd/compat/controlapi.h"
-#include <hardware/video.h>
+#include <video_hal.h>
 #include <zapit/femanager.h>
 
 /* Two of the four files /control/config names, spelled here because the header

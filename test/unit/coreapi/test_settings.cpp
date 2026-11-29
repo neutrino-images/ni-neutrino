@@ -48,7 +48,7 @@
 #include <sys/statfs.h>
 
 #include <neutrinoMessages.h>
-#include <hardware/video.h>
+#include <video_hal.h>
 
 /* The object the program saves its settings through, compiled in rather than
    linked: the archive it lives in is not one this binary links, and what a text

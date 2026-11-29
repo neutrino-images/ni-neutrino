@@ -22,7 +22,7 @@
 #include "settingsfield.h"
 #include "predicates.h"
 
-#include <hardware/audio.h>
+#include <audio_hal.h>
 
 namespace coreapi
 {

@@ -62,7 +62,7 @@
 #include <zapit/zapit.h>
 #include <zapit/capmt.h>
 
-#include <hardware/video.h>
+#include <video_hal.h>
 
 #ifdef HAVE_SOFTCSA
 #include <driver/softcsa/softcsa_manager.h>

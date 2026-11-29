@@ -23,7 +23,7 @@
 #include "coreapi/base/deps.h"
 
 #include <config.h>
-#include <hardware/video.h>
+#include <video_hal.h>
 
 #include <string.h>
 

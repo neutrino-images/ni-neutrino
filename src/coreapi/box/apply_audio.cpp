@@ -25,7 +25,7 @@
 
 #include <system/settings.h>
 
-#include <hardware/audio.h>
+#include <audio_hal.h>
 
 #include <vector>
 

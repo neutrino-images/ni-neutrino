@@ -131,7 +131,7 @@ int CCAMMenuHandler::doMainMenu()
 	int CiSlots = ca ? ca->GetNumberCISlots() : 0;
 	addSetting(cammenu, "ci_delay");
 	addSetting(cammenu, "ci_standby_reset");
-#if HAVE_LIBSTB_HAL
+#if !HAVE_CST_HARDWARE
 	addSetting(cammenu, "ci_check_live");
 #endif
 	addSetting(cammenu, "ci_rec_zapto");
@@ -166,7 +166,7 @@ int CCAMMenuHandler::doMainMenu()
 			addSetting(cammenu, key);
 			snprintf(key, sizeof(key), "ci_rpr_%d", i);
 			addSetting(cammenu, key);
-#if HAVE_LIBSTB_HAL
+#if !HAVE_CST_HARDWARE
 			snprintf(key, sizeof(key), "ci_op_%d", i);
 			addSetting(cammenu, key);
 #endif

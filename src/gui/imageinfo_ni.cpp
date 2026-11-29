@@ -25,7 +25,7 @@
 #include <config.h>
 #endif
 
-#if HAVE_LIBSTB_HAL
+#if !HAVE_CST_HARDWARE
 #include <version_hal.h>
 #endif
 
@@ -43,7 +43,7 @@
 #include <sys/utsname.h>
 
 #include <system/flashtool.h>
-#include <hardware/video.h>
+#include <video_hal.h>
 #include <unistd.h>
 
 #include <fstream>
@@ -335,7 +335,7 @@ void CImageInfoNI::paint()
 	paintLine(xpos, font_info, g_Locale->getText(LOCALE_IMAGEINFO_GUI));
 	paintLine(xpos + offset, font_info, guiversion.str());
 
-#if HAVE_LIBSTB_HAL
+#if !HAVE_CST_HARDWARE
 	hal_libversion_t halver;
 	hal_get_lib_version(&halver);
 

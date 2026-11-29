@@ -33,7 +33,7 @@
 
 #include <system/settings.h>
 
-#include <hardware/video.h>
+#include <video_hal.h>
 
 #include <cstdio>
 #include <string>

@@ -24,7 +24,7 @@
 
 #include <cstdio>
 
-#include <hardware/video.h>
+#include <video_hal.h>
 #include <zapit/client/zapitclient.h>
 
 #ifdef BOXMODEL_CST_HD2

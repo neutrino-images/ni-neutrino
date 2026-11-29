@@ -20,7 +20,7 @@
 
 #include "support/catch.hpp"
 #include <config.h>
-#include <hardware/video.h>
+#include <video_hal.h>
 #include "support/fakes.h"
 
 #include "coreapi/base/bootmode.h"

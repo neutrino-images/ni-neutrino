@@ -9,7 +9,7 @@
 
 #include <cerrno>
 
-#include <hardware/dmx.h>
+#include <dmx_hal.h>
 
 #include "Debug.hpp"
 #include "PacketQueue.hpp"

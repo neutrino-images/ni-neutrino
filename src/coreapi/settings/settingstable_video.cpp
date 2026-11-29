@@ -24,7 +24,7 @@
 #include "boxdefaults.h"
 #include "videomodes.h"
 
-#include <hardware/video.h>
+#include <video_hal.h>
 
 #include <string.h>
 

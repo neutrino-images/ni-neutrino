@@ -28,8 +28,8 @@
 #include <string>
 #include <thread>
 
-#include <hardware/playback.h>
-#include <hardware/video.h>
+#include <playback_hal.h>
+#include <video_hal.h>
 #include <zapit/client/zapitclient.h>
 
 extern cVideo *videoDecoder;

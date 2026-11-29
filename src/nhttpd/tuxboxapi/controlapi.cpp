@@ -50,7 +50,7 @@ extern CPictureViewer *g_PicViewer;
 // nhttpd
 #include "neutrinoapi.h"
 #include "controlapi.h"
-#include <hardware/video.h>
+#include <video_hal.h>
 #include <zapit/femanager.h>
 
 extern cVideo * videoDecoder;
@@ -939,12 +939,6 @@ void CControlAPI::BoxInfoCGI(CyhookHandler *hh)
 		boxinfo = "CST";
 	}
 	std::string boxname(g_info.hw_caps->boxname);
-	if (strcmp(boxname.c_str(), "Neo") == 0)
-	{
-		// detecting Neo Twin by counting frontends
-		if (CFEManager::getInstance()->getFrontendCount() > 1)
-			boxname = "Neo Twin";
-	}
 
 	boxinfo  = "vendor=" + boxinfo;
 	boxinfo += "\n";

@@ -43,7 +43,7 @@
 #include <linux/input.h>
 #include <src/tools/rcsim.h>
 
-#include <hardware/video.h>
+#include <video_hal.h>
 
 namespace coreapi
 {
