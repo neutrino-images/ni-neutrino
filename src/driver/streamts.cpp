@@ -37,6 +37,7 @@
 #include <netinet/ip.h>
 #include <netdb.h>
 #include <poll.h>
+#include <errno.h>
 #include <syscall.h>
 
 #include <global.h>
@@ -81,6 +82,8 @@
 #define TS_SIZE 188
 #define DMX_BUFFER_SIZE (2048*TS_SIZE)
 #define IN_SIZE (250*TS_SIZE)
+/* longest wait for a single client to take more data, see Send() */
+#define SEND_WAIT_MS 500
 
 CStreamInstance::CStreamInstance(int clientfd, t_channel_id chid, stream_pids_t &_pids)
 {
@@ -147,30 +150,48 @@ bool CStreamInstance::Send(ssize_t r, unsigned char *_buf)
 	cfds = fds;
 	mutex.unlock();
 
-	/* Always non-blocking: a single slow VLC consumer blocking send() stalls
-	 * the demux reader, the kernel ring buffer overflows, VLC disconnects on
-	 * its own inactivity timeout. The retry loop below tolerates transient
-	 * EAGAIN; sustained back-pressure will lose bytes, not wedge the reader. */
+	/* Non-blocking, so that a client that stops reading cannot hold up the
+	 * demux reader for good. A single client that is only slower for a
+	 * moment, such as xupnpd passing the stream on, is waited for, up to
+	 * SEND_WAIT_MS without progress. Without the wait the rest of a buffer
+	 * was dropped whenever the socket was full, which cut TS packets apart
+	 * on every burst, and the client got a broken stream. With several
+	 * clients there is no wait, so that one slow client cannot slow down
+	 * the others. */
 	int flags = MSG_DONTWAIT;
 #ifdef MSG_NOSIGNAL
 	flags |= MSG_NOSIGNAL;
 #endif
 
+	const int wait_ms = (cfds.size() == 1) ? SEND_WAIT_MS : 0;
+
 	for (stream_fds_t::iterator it = cfds.begin(); it != cfds.end(); ++it)
 	{
-		int i = 10;
 		const unsigned char *b = _buf ? _buf : buf;
 		ssize_t count = r;
 
-		do
+		while (count > 0)
 		{
-			int ret = send(*it, b, count, flags);
+			ssize_t ret = send(*it, b, count, flags);
 			if (ret > 0)
 			{
 				b += ret;
 				count -= ret;
+				continue;
 			}
-		} while ((count > 0) && (i-- > 0));
+			if (ret < 0 && errno == EINTR)
+				continue;
+			if (ret < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) && wait_ms)
+			{
+				struct pollfd pfd;
+				pfd.fd = *it;
+				pfd.events = POLLOUT;
+				pfd.revents = 0;
+				if (poll(&pfd, 1, wait_ms) > 0 && (pfd.revents & POLLOUT))
+					continue;
+			}
+			break;
+		}
 
 		if (count)
 			printf("CStreamInstance::%s: send error, fd %d: (%zd from %zd)\n", __FUNCTION__, *it, r - count, r);
