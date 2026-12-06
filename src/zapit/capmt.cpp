@@ -353,9 +353,20 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 	 * what an overlapping pair of timers on one channel needs: without this
 	 * the first of them to end takes the keys away from the second, which
 	 * goes on writing a picture it cannot descramble. */
-	if (start)
-		usecount[channel_id][mode]++;
-	else if (usecount[channel_id][mode] > 0 && --usecount[channel_id][mode] > 0)
+	if (start) {
+		/* an update (new pmt, pids of a recording) is no new holder */
+		if (!force_update)
+			usecount[channel_id][mode]++;
+	} else if (usecount[channel_id][mode] == 0) {
+		/* A stop without its start: live tv that never started (standby,
+		 * where a recording zaps the live channel), or live tv stopped
+		 * twice (StopPlayBack, then the zap). The demux counts of the cam
+		 * belong to the other modes then: counting one of them down takes
+		 * the keys from a recording of the channel. */
+		INFO("channel %" PRIx64 " mode %d not started, nothing to stop",
+				channel_id, mode);
+		return true;
+	} else if (--usecount[channel_id][mode] > 0)
 	{
 		INFO("channel %" PRIx64 " mode %d still held, leaving cam alone",
 				channel_id, mode);
