@@ -66,7 +66,7 @@ TEST_CASE("a number becomes a menu item with its bounds", "[menuspec]")
 	REQUIRE(r.ok());
 	REQUIRE(r.value().min == 0);
 	REQUIRE(r.value().max == 10000);
-	REQUIRE(r.value().hint_key.empty());
+	REQUIRE(r.value().hint_key == "menu.hint_parentallock_zaptime");
 	REQUIRE(r.value().choices.empty());
 }
 
