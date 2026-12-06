@@ -37,11 +37,15 @@
 #include "parentallock_setup.h"
 
 #include <gui/widget/icons.h>
+#include <gui/widget/msgbox.h>
+#include <gui/widget/settingactive.h>
 #include <gui/widget/settingitem.h>
 #include <gui/widget/stringinput.h>
 
 
 #include <system/debug.h>
+
+#include <coreapi/base/apply.h>
 
 
 //constructor is definied in parentallock_setup.h
@@ -66,6 +70,26 @@ int CParentalSetup::exec(CMenuTarget* parent, const std::string &/*actionKey*/)
 }
 
 
+static void applyRow(const std::string &key)
+{
+	const coreapi::Status s = coreapi::applyKey(key);
+	if (s != coreapi::Status::Ok && s != coreapi::Status::Busy)
+		dprintf(DEBUG_NORMAL, "[CParentalSetup] %s: apply failed\n", key.c_str());
+}
+
+static bool askBouquetMode()
+{
+	return ShowMsg(LOCALE_PARENTALLOCK_PARENTALLOCK, g_Locale->getText(LOCALE_PARENTALLOCK_BOUQUETMODE_CONFIRM),
+		       CMsgBox::mbrNo, CMsgBox::mbYes | CMsgBox::mbNo) == CMsgBox::mbrYes;
+}
+
+bool CParentalSetup::confirmBouquetMode()
+{
+	keepOrRestore(g_settings.parentallock_defaultlocked, default_locked, "parentallock_defaultlocked",
+		      askBouquetMode, applyRow);
+	return true;
+}
+
 int CParentalSetup::showParentalSetup()
 {
 	//menue init
@@ -76,7 +100,14 @@ int CParentalSetup::showParentalSetup()
 
 	addSetting(plock, "parentallock_prompt");
 	addSetting(plock, "parentallock_lockage");
-	addSetting(plock, "parentallock_defaultlocked");
+	// The switch reverses what every lock does: it is asked about once the row
+	// has taken it, and put back on a no.
+	CMenuItem *bouquetmode = addSetting(plock, "parentallock_defaultlocked");
+	if (bouquetmode != NULL)
+	{
+		default_locked = g_settings.parentallock_defaultlocked;
+		afterApply(bouquetmode, [this]() { return confirmBouquetMode(); });
+	}
 	addSetting(plock, "parentallock_zaptime");
 
 	addSetting(plock, "parentallock_pincode", true, NULL, CRCInput::RC_nokey, false, false, false,

@@ -44,7 +44,11 @@ class CParentalSetup : public CMenuTarget, public CPINProtection
 {
 	private:
 		int width;
+		/* the bouquet default the box keeps: a change of the row is asked
+		   about in confirmBouquetMode and put back to this on a no */
+		int default_locked;
 		int showParentalSetup();
+		bool confirmBouquetMode();
 		
 	protected:
 		virtual CMenuTarget* getParent() { return( NULL);};
@@ -54,6 +58,7 @@ class CParentalSetup : public CMenuTarget, public CPINProtection
 		CParentalSetup() : CPINProtection(g_settings.parentallock_pincode)
 		{ 
 			width = 60;
+			default_locked = 0;
 			title = LOCALE_PARENTALLOCK_HEAD;
 			hint = LOCALE_PARENTALLOCK_MENU_PIN_HINT;
 		};
