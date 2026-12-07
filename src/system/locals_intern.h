@@ -2576,6 +2576,7 @@ const char * locale_real_names[] =
 	"options.unlimited",
 	"osd.preset_screen_a",
 	"osd.preset_screen_b",
+	"parentallock.bedit_pin_hint",
 	"parentallock.bouquetmode",
 	"parentallock.bouquetmode_confirm",
 	"parentallock.changepin",
