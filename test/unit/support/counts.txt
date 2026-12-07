@@ -41,7 +41,7 @@ labels compared against the locale names	472
 labels stated beside a field	475
 list, records and flag file rows	27
 lists and lists of records held to a read of the load	5
-locale names the program has	3281
+locale names the program has	3282
 memory backed folders tried	1
 number elements written and read back among their neighbours	147
 parameters the document describes	164
