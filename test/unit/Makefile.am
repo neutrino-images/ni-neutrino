@@ -381,6 +381,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/assigned-lists.awk \
 	scan/check-web-channel-lists.sh \
 	scan/check-timerd-receive-checked.sh \
 	scan/check-bouquet-rename.sh scan/check-zapit-write-checked.sh \

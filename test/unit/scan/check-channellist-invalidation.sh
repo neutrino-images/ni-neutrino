@@ -9,9 +9,12 @@
 # emptied. Neither that function nor CNeutrinoApp::invalidateChannelLists can be
 # linked into the test binary, so both are checked as text.
 #
-# Two properties, and the second is why this file is not a written down list of names:
-# the set of lists is read out of channelsInit's own deletes, so a list added there and
-# forgotten here fails rather than staying behind holding dead pointers.
+# Two properties, and the second is why this file is not a written down list of
+# names: the set of lists is read out of the assignments in channelsInit whose
+# target is the list itself (X =, ::X =, this->X = or (this)->X =, read by
+# assigned-lists.awk), so a list added there and forgotten here fails rather
+# than staying behind holding dead pointers. channelsInit assigns a list only
+# where it replaces it.
 set -e
 LC_ALL=C
 export LC_ALL
@@ -27,13 +30,14 @@ NEUTRINO="$SRC/src/neutrino.cpp"
 ZAPIT="$SRC/src/zapit/zapit.cpp"
 STRIP="$HERE/strip-comments.awk"
 BLANK="$HERE/blank-if0.awk"
-for f in "$NEUTRINO" "$ZAPIT" "$STRIP" "$BLANK"; do
+ASSIGNED="$HERE/assigned-lists.awk"
+for f in "$NEUTRINO" "$ZAPIT" "$STRIP" "$BLANK" "$ASSIGNED"; do
 	[ -r "$f" ] || { echo "check-channellist-invalidation.sh: cannot read $f" >&2; exit 1; }
 done
 
-# Below this the delete scan is not reading channelsInit any more. The tree held
-# thirteen lists when this was written: two CChannelList and eleven
-# CBouquetList.
+# Below this the scan of the assignments is not reading channelsInit any more.
+# The tree held thirteen lists when this was written: two CChannelList and
+# eleven CBouquetList.
 LIST_FLOOR=13
 
 tmp=`mktemp -d`
@@ -86,11 +90,11 @@ body_of "$tmp/zapit" '^bool CZapit::PrepareChannels[(]' > "$tmp/prepare"
 	exit 1
 }
 
-# What channelsInit destroys and builds again is exactly what has to be emptied
-# when the channels under it die: a list it does not rebuild would stay empty,
-# and a list it rebuilds without this emptying it keeps dead pointers.
-grep -oE 'delete[ \t]+(TV|RADIO|All)[A-Za-z0-9_]*List' "$tmp/channelsinit" \
-	| sed -E 's/^delete[ \t]+//' | sort -u > "$tmp/rebuilt"
+# What channelsInit replaces is exactly what has to be emptied when the
+# channels under it die: a list it does not rebuild would stay empty, and a
+# list it rebuilds without this emptying it keeps dead pointers.
+awk -f "$ASSIGNED" "$tmp/channelsinit" > "$tmp/assigned"
+sort -u "$tmp/assigned" > "$tmp/rebuilt"
 
 lists=`awk 'END { print NR }' "$tmp/rebuilt"`
 if [ "$lists" -lt "$LIST_FLOOR" ]; then
