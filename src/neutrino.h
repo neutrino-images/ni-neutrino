@@ -40,6 +40,7 @@
 #include "gui/user_menue.h"
 #include <timerdclient/timerdtypes.h>
 #include <sigc++/signal.h>
+#include <atomic>
 #include <string>
 
 #define ANNOUNCETIME (1 * 60)
@@ -88,8 +89,10 @@ private:
 	int                             network_dhcp;
 	int                             network_automatic_start;
 
-	int				mode;
-	int				lastMode;
+	/* written by the main thread, read on other threads (web server,
+	   stream server, API) */
+	std::atomic<int>		mode;
+	std::atomic<int>		lastMode;
 	bool 				init_cec_setting;
 	int				lastChannelMode;
 	struct timeval                  standby_pressed_at;
@@ -225,7 +228,9 @@ public:
 	
 	bool isMuted() {return current_muted; }
 	void setCurrentMuted(int m) { current_muted = m; }
-	int recordingstatus;
+	/* written by the main thread, read on other threads (web server,
+	   stream server, API) */
+	std::atomic<int> recordingstatus;
 	void MakeSectionsdConfig(CSectionsdClient::epg_config& config);
 	void reloadSetup();
 	void carryWaitingSettings();
