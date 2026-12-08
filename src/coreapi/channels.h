@@ -80,6 +80,11 @@ Result<void> zap(ChannelId id, bool wake, bool stop_playback, bool cec = true);
 // Conflict in standby unless wake is set. cec as on a zap.
 Result<void> setMode(Mode m, bool wake, bool cec = true);
 
+/* The age a web channel's name carries, as the box reads it before it plays one: the
+   first of 18+, 16+, 12+, 6+ and 0+, in that order, at the start of the name or after
+   a character that is not a digit. -1 for none. */
+int nameAge(const std::string &name);
+
 // The standby rule of the two above, for any other command the loop wakes the box for.
 Result<void> standbyAllows(bool wake);
 

@@ -379,6 +379,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-server-credentials.sh scan/check-legacy-bodygate.sh \
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
+	scan/check-webtv-age.sh \
 	scan/check-bouquet-rename.sh scan/check-zapit-write-checked.sh \
 	scan/check-locale-catalog.sh \
 	scan/check-python-module-surface.sh scan/fixtures/python-import-unknown.py \
@@ -579,6 +580,7 @@ SCAN_CHECKS = \
 	scan-callback-boundary \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
+	scan-webtv-age \
 	scan-bouquet-rename \
 	scan-zapit-write-checked \
 	scan-bouquet-save-atomic \
@@ -773,6 +775,9 @@ scan-channellist-invalidation:
 
 scan-lock-counts-rebuilt:
 	@$(SHELL) $(srcdir)/scan/check-lock-counts-rebuilt.sh $(top_srcdir)
+
+scan-webtv-age:
+	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
 
 scan-bouquet-rename:
 	@$(SHELL) $(srcdir)/scan/check-bouquet-rename.sh $(top_srcdir)

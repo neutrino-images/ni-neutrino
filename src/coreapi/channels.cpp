@@ -26,6 +26,7 @@
 #include "coreapi/base/eventbus.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstddef>
 #include <cstring>
 #include <string>
@@ -363,6 +364,19 @@ Result<void> reloadChannels(bool hard)
 
 /* Here and not in the main loop, which cannot tell a web zap from a zap timer's.
    An unreadable mode refuses, or it could wake a box nobody said may be woken. */
+/* A find right after a digit is passed over and the search goes on behind it, so
+   "Radio 50+ Film 16+" is 16 and "Radio 50+" none. */
+int nameAge(const std::string &name)
+{
+	static const char *const marks[] = { "18+", "16+", "12+", "6+", "0+" };
+	static const int ages[] = { 18, 16, 12, 6, 0 };
+	for (size_t i = 0; i < sizeof(marks) / sizeof(marks[0]); ++i)
+		for (size_t at = name.find(marks[i]); at != std::string::npos; at = name.find(marks[i], at + 1))
+			if (at == 0 || !std::isdigit((unsigned char) name[at - 1]))
+				return ages[i];
+	return -1;
+}
+
 Result<void> standbyAllows(bool wake)
 {
 	int m = 0;
