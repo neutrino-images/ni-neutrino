@@ -281,8 +281,15 @@ void CFbAccelSTi::paintRect(const int x, const int y, const int dx, const int dy
 /* width / height => source surface   *
  * xoff / yoff    => target position  *
  * xp / yp        => offset in source */
-void CFbAccelSTi::blit2FB(void *fbbuff, uint32_t width, uint32_t height, uint32_t xoff, uint32_t yoff, uint32_t xp, uint32_t yp, bool transp)
+void CFbAccelSTi::blit2FB(void *fbbuff, uint32_t width, uint32_t height, uint32_t xoff, uint32_t yoff, uint32_t xp, uint32_t yp, bool transp, uint32_t unscaled_w, uint32_t unscaled_h)
 {
+	/* The blitter here copies the whole source; a part of it, as a picture
+	   scaled into a larger buffer asks for, is left to the generic copy. */
+	if (unscaled_w != 0 || unscaled_h != 0)
+	{
+		CFrameBuffer::blit2FB(fbbuff, width, height, xoff, yoff, xp, yp, transp, unscaled_w, unscaled_h);
+		return;
+	}
 	int x, y, dw, dh, bottom;
 	x = xoff;
 	y = yoff;
