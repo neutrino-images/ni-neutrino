@@ -142,6 +142,7 @@ CChannelList::CChannelList(const char * const pName, bool phistoryMode, bool _vl
 	move_state = beDefault;
 	edit_state = false;
 	channelsChanged = false;
+	changedBeforeMove = false;
 	liveBouquet = false;
 
 	displayMode = DISPLAY_MODE_NOW; // always start with current events
@@ -2960,6 +2961,7 @@ void CChannelList::beginMoveChannel()
 	move_state = beMoving;
 	origPosition = selected;
 	newPosition = selected;
+	changedBeforeMove = channelsChanged;
 }
 
 void CChannelList::finishMoveChannel()
@@ -2972,7 +2974,9 @@ void CChannelList::cancelMoveChannel()
 {
 	move_state = beDefault;
 	internalMoveChannel(newPosition, origPosition);
-	channelsChanged = false;
+	/* The move is undone, the changes made before it are not, and they are
+	   saved as the list leaves its edit mode. */
+	channelsChanged = changedBeforeMove;
 }
 
 void CChannelList::internalMoveChannel( unsigned int fromPosition, unsigned int toPosition)
