@@ -195,6 +195,8 @@ public:
 	static CNeutrinoApp* getInstance();
 
 	void channelsInit(bool bOnly = false);
+	// The favourites bouquet, created where it is missing.
+	void ensureFavoritesBouquet();
 	/* lock_held: the caller holds the channel lock, the full reload does */
 	void invalidateChannelLists(bool lock_held = false);
 	int run(int argc, char **argv);

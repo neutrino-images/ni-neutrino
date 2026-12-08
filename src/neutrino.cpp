@@ -2473,6 +2473,13 @@ static unsigned int channels_clock_ms(void)
 	return (unsigned int)ts.tv_sec * 1000u + (unsigned int)(ts.tv_nsec / 1000000);
 }
 
+// The favourites bouquet, created where it is missing.
+void CNeutrinoApp::ensureFavoritesBouquet()
+{
+	if (g_bouquetManager && g_bouquetManager->existsUBouquet(DEFAULT_BQ_NAME_FAV, true) == -1)
+		g_bouquetManager->addBouquet(DEFAULT_BQ_NAME_FAV, true, true);
+}
+
 void CNeutrinoApp::channelsInit(bool bOnly)
 {
 	CBouquet* tmp;
@@ -2480,8 +2487,8 @@ void CNeutrinoApp::channelsInit(bool bOnly)
 	printf("[neutrino] Creating channels lists...\n");
 	const unsigned int start_ms = channels_clock_ms();
 
-	if(g_bouquetManager && g_bouquetManager->existsUBouquet(DEFAULT_BQ_NAME_FAV, true) == -1)
-		g_bouquetManager->addBouquet(DEFAULT_BQ_NAME_FAV, true, true);
+	/* Before the hold: its addBouquet takes the channel lock. */
+	ensureFavoritesBouquet();
 
 	/* The lists replaced below, deleted after the hold: deleting a
 	   CChannelList also tears down the header and the mini TV that all
