@@ -405,7 +405,8 @@ TEST_CASE("the file is still there afterwards", "[logos]")
 TEST_CASE("an extension nobody knows is not called a picture", "[logos]")
 {
 	Fixture fx;
-	const std::string p = fx.write("1.bin", "xx");
+	// a picture all the same: the type follows the name, the check the bytes
+	const std::string p = fx.write("1.bin", pngBytes());
 
 	Serving serving;
 	REQUIRE(serving.port > 0);
@@ -415,7 +416,75 @@ TEST_CASE("an extension nobody knows is not called a picture", "[logos]")
 		testhttp::request(serving.port, "GET", "/api/v1/channels/1/logo");
 	REQUIRE(r.code == 200);
 	REQUIRE(r.header("Content-Type") == "application/octet-stream");
-	REQUIRE(r.body == "xx");
+	REQUIRE(r.body == pngBytes());
+}
+
+TEST_CASE("a channel's logo goes out when its file begins as a picture", "[logos]")
+{
+	Fixture fx;
+	Serving serving;
+	REQUIRE(serving.port > 0);
+
+	struct Kind
+	{
+		const char *name;
+		std::string bytes;
+	};
+	const Kind kinds[] = {
+		{ "logo.png",  std::string("\x89PNG\r\n\x1A\n", 8) + "the rest" },
+		{ "logo.jpg",  std::string("\xFF\xD8\xFF\xE0", 4) + "the rest" },
+		{ "logo.gif",  "GIF89a the rest" },
+		{ "logo.webp", std::string("RIFF\x10\x00\x00\x00WEBP", 12) + "the rest" },
+		{ "logo.svg",  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n" },
+	};
+	for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); ++i)
+	{
+		INFO(kinds[i].name);
+		serving.wired.logos.put(1, fx.write(kinds[i].name, kinds[i].bytes));
+
+		// the whole file, from its first byte
+		const testhttp::Reply r =
+			testhttp::request(serving.port, "GET", "/api/v1/channels/1/logo");
+		REQUIRE(r.transport_ok);
+		CHECK(r.code == 200);
+		CHECK(r.body == kinds[i].bytes);
+	}
+}
+
+TEST_CASE("a file that begins as no picture is no channel's logo", "[logos]")
+{
+	Fixture fx;
+	Serving serving;
+	REQUIRE(serving.port > 0);
+
+	struct Named
+	{
+		const char *name;
+		const char *bytes;
+	};
+	/* a text under a picture's name, the same under a name of its own, a
+	   list of channels under a drawing's name, and a file that holds
+	   nothing */
+	const Named named[] = {
+		{ "logo.png",  "password=made-up\n" },
+		{ "made-up.conf", "password=made-up\n" },
+		{ "logo.svg",  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<zapit>\n<Bouquet name=\"made-up\"/>\n</zapit>\n" },
+		{ "logo.jpg",  "" },
+	};
+	for (size_t i = 0; i < sizeof(named) / sizeof(named[0]); ++i)
+	{
+		INFO(named[i].name);
+		serving.wired.logos.put(1, fx.write(named[i].name, named[i].bytes));
+
+		const testhttp::Reply r =
+			testhttp::request(serving.port, "GET", "/api/v1/channels/1/logo");
+		REQUIRE(r.transport_ok);
+		CHECK(r.code == 404);
+		CHECK(parsed(r.body)["type"].asString() == "/errors/no-such-logo");
+		CHECK(r.body.find("the picture the box named could not be read") != std::string::npos);
+		// nothing of the file: each of them but the empty one holds this word
+		CHECK(r.body.find("made-up") == std::string::npos);
+	}
 }
 
 TEST_CASE("a channel with no logo is not found", "[logos]")

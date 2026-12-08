@@ -249,6 +249,7 @@ coreapi_tests_SOURCES = \
 	coreapi/test_requesthost.cpp \
 	httpd/test_xmltv.cpp \
 	coreapi/test_logos.cpp \
+	coreapi/test_picturestart.cpp \
 	coreapi/test_channelreload.cpp \
 	coreapi/test_rawconfig.cpp \
 	coreapi/test_infoicons.cpp \
