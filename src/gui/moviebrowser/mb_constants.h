@@ -45,6 +45,10 @@
 #define NUMBER_OF_MOVIES_LAST 40 // number of movies shown in last record/last play lists
 #define MOVIE_SMSKEY_TIMEOUT 800
 
+/* The frame round the info box below the list. The text box keeps inside it,
+   so a new text, or the box cleared for one, leaves the frame as it is. */
+#define MB_INFO1_FRAME_THICKNESS 2
+
 /* default row size in percent for any element */
 #define	MB_ROW_WIDTH_FILENAME		22
 #define	MB_ROW_WIDTH_FILEPATH		22
