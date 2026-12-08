@@ -381,6 +381,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-script-menu-params.sh \
 	scan/check-channelsinit-hold.sh \
 	scan/assigned-lists.awk \
 	scan/check-web-channel-lists.sh \
@@ -586,6 +587,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-script-menu-params \
 	scan-channelsinit-hold \
 	scan-web-channel-lists \
 	scan-timerd-receive-checked \
@@ -786,6 +788,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-script-menu-params:
+	@$(SHELL) $(srcdir)/scan/check-script-menu-params.sh $(top_srcdir)
 
 scan-channelsinit-hold:
 	@$(SHELL) $(srcdir)/scan/check-channelsinit-hold.sh $(top_srcdir)
