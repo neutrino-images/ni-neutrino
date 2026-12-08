@@ -116,8 +116,9 @@ Result<void> setLocked(bool on);
    larger than the first. */
 Result<std::string> screenshot(bool osd, bool video, PictureFormat format);
 
-// The same picture as bytes, at most max_bytes, read before another capture may
-// overwrite the file.
+/* The same picture as bytes, read before another capture may overwrite the file.
+   Whole or not at all: a picture larger than max_bytes is refused with OutputTooLarge and a
+   read that fails with ScreenNotCaptured, never answered as the part that was read. */
 Result<std::string> screenshotBytes(bool osd, bool video, PictureFormat format, size_t max_bytes);
 
 // One of the displays on the front of the box that can be pictured.

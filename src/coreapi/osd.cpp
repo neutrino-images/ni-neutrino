@@ -343,6 +343,9 @@ Result<std::string> captureHeld(bool osd, bool video, PictureFormat format, size
 	if (!read)
 		return ok(path);
 
+	/* Whole or not at all. One byte more than the most is asked for, so that a picture
+	   larger than that is told from one of exactly that size; a read that fails is not a
+	   picture that ended early. */
 	std::string bytes;
 	FILE *f = std::fopen(path.c_str(), "rb");
 	if (f == NULL)
@@ -350,9 +353,22 @@ Result<std::string> captureHeld(bool osd, bool video, PictureFormat format, size
 			    "the picture the box took could not be read");
 	char buf[65536];
 	size_t n = 0;
-	while (bytes.size() < max_bytes && (n = std::fread(buf, 1, sizeof(buf), f)) > 0)
+	while (bytes.size() <= max_bytes)
+	{
+		const size_t left = max_bytes - bytes.size();
+		n = std::fread(buf, 1, left < sizeof(buf) ? left + 1 : sizeof(buf), f);
+		if (n == 0)
+			break;
 		bytes.append(buf, n);
+	}
+	const bool failed = std::ferror(f) != 0;
 	std::fclose(f);
+	if (failed)
+		return fail(Status::Internal, ErrorCode::ScreenNotCaptured,
+			    "the picture the box took could not be read");
+	if (bytes.size() > max_bytes)
+		return fail(Status::Internal, ErrorCode::OutputTooLarge,
+			    "the picture the box took is too large to be read whole");
 	return ok(std::move(bytes));
 }
 
