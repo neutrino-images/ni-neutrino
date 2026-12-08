@@ -191,7 +191,9 @@ table() {
 }
 
 : > "$tmp/tables"
-table personalize PERSONALIZE_SETTINGS "$tmp/settings.cpp" key 'personalize_settings[[]SNeutrinoSettings::P_SETTINGS_MAX[]][ \t]*=' \
+# The personalize table is sized by its initializer, a static_assert holding it to
+# P_SETTINGS_MAX; it once named the size itself, and either spelling is read.
+table personalize PERSONALIZE_SETTINGS "$tmp/settings.cpp" key 'personalize_settings[[](SNeutrinoSettings::P_SETTINGS_MAX)?[]][ \t]*=' \
 	| awk -F'\t' '{ print "personalize\t" $1 "\t" $3 "\t" $4 "\t" $2 }' >> "$tmp/tables"
 table lcd_setting LCD_SETTINGS "$tmp/neutrino" key 'lcd_setting[[]SNeutrinoSettings::LCD_SETTING_COUNT[]][ \t]*=' \
 	| awk -F'\t' '{ print "lcd_setting\t" $1 "\t" $3 "\t" $4 "\t" $2 }' >> "$tmp/tables"
