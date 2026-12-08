@@ -544,7 +544,7 @@ bool CTimerdClient::modifyTimerAPid(int eventid, unsigned char apids)
 }
 
 //-------------------------------------------------------------------------
-void CTimerdClient::setRecordingSafety(int pre, int post)
+bool CTimerdClient::setRecordingSafety(int pre, int post)
 {
 	RequestGuard guard(*this);
 
@@ -552,25 +552,26 @@ void CTimerdClient::setRecordingSafety(int pre, int post)
 	VALGRIND_PARANOIA(data);
 	data.pre = pre;
 	data.post = post;
-	send(CTimerdMsg::CMD_SETRECSAFETY, (char*) &data, sizeof(data)); 
+	bool sent = send(CTimerdMsg::CMD_SETRECSAFETY, (char*) &data, sizeof(data));
 	close_connection();
+	return sent;
 }
 
 //-------------------------------------------------------------------------
-void CTimerdClient::getRecordingSafety(int &pre, int &post)
+bool CTimerdClient::getRecordingSafety(int &pre, int &post)
 {
 	RequestGuard guard(*this);
 
-	getRecordingSafetyUnlocked(pre, post);
+	return getRecordingSafetyUnlocked(pre, post);
 }
 
 //-------------------------------------------------------------------------
-void CTimerdClient::getRecordingSafetyUnlocked(int &pre, int &post)
+bool CTimerdClient::getRecordingSafetyUnlocked(int &pre, int &post)
 {
-	send(CTimerdMsg::CMD_GETRECSAFETY);
 	CTimerdMsg::commandRecordingSafety data;
 
-	bool success = receive_data((char*)&data, sizeof(data));
+	bool success = send(CTimerdMsg::CMD_GETRECSAFETY) &&
+		       receive_data((char*)&data, sizeof(data));
 	close_connection();
 	if (success)
 	{
@@ -579,10 +580,12 @@ void CTimerdClient::getRecordingSafetyUnlocked(int &pre, int &post)
 	}
 	else
 	{
-		/* fill with default values (cf. timermanager.cpp) */
+		/* fill with default values (cf. timermanager.cpp); false says
+		   that these were not read */
 		pre  = 0;
 		post = 0;
 	}
+	return success;
 }
 
 //-------------------------------------------------------------------------
