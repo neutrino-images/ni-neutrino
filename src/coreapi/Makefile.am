@@ -259,7 +259,7 @@ all-local: check-layering $(LIBRARIES)
 	done; \
 	test -z "$$blind" || { echo "coreapi objects whose dependencies were never recorded:$$blind" >&2; \
 		echo "the check below reads nothing for them, build them again" >&2; exit 1; }
-	@bad=`cat $(DEPDIR)/*.Po base/$(DEPDIR)/*.Po box/$(DEPDIR)/*.Po settings/$(DEPDIR)/*.Po 2>/dev/null | tr ' ' '\n' | grep -E '(^|/)\.\./(gui|nhttpd|httpd)/|/src/(gui|nhttpd|httpd)/|/lua[^/]*\.h' || true`; \
+	@bad=`cat $(DEPDIR)/*.Po base/$(DEPDIR)/*.Po box/$(DEPDIR)/*.Po settings/$(DEPDIR)/*.Po 2>/dev/null | tr ' ' '\n' | grep -E '(^|/)\.\./(gui|httpd)/|/src/(gui|httpd)/|/lua[^/]*\.h' || true`; \
 	test -z "$$bad" || { echo "coreapi pulls a consumer header transitively:" >&2; echo "$$bad" >&2; exit 1; }
 else
 # Configured with --disable-dependency-tracking, the usual choice of a build

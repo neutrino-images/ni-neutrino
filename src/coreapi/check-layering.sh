@@ -5,7 +5,7 @@ set -e
 DIR="${1:-.}"
 BAD=$(find "$DIR" -name "*.h" -o -name "*.hpp" -o -name "*.cpp" -o -name "*.c" \
 	| xargs grep -nE "#[[:space:]]*include" 2>/dev/null \
-	| grep -E "[<\"]([^\">]*/)?(gui|httpd|nhttpd)/|[<\"]([^\">]*/)?(lua|lualib|luaconf|lauxlib|luajit|luainstance)\.(h|hpp)|[<\"]([^\">]*/)?lua(jit)?[-0-9.]*/|[<\"]([^\">]*/)?(Python|pyconfig|pyinstance)\.h|[<\"]([^\">]*/)?python3[-0-9.]*/" \
+	| grep -E "[<\"]([^\">]*/)?(gui|httpd)/|[<\"]([^\">]*/)?(lua|lualib|luaconf|lauxlib|luajit|luainstance)\.(h|hpp)|[<\"]([^\">]*/)?lua(jit)?[-0-9.]*/|[<\"]([^\">]*/)?(Python|pyconfig|pyinstance)\.h|[<\"]([^\">]*/)?python3[-0-9.]*/" \
 	|| true)
 if [ -n "$BAD" ]; then
 	echo "layering violation in coreapi:" >&2

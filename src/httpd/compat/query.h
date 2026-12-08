@@ -2,8 +2,8 @@
 // The old server's query parser, taken out of CWebserverRequest so the bytes
 // it produces can be held to on their own. Copied out of
 // yhttpd_core/yrequest.cpp:155-178 (parseParams, there ParseParams) and
-// :214-243 (analyzeURL) rather than rewritten: every consumer in
-// tuxboxapi/controlapi.cpp reads what these two functions leave behind, and
+// :214-243 (analyzeURL) of the removed src/nhttpd rather than rewritten: every
+// consumer in controlapi.cpp reads what these two functions leave behind, and
 // three things they do are not what a reader would guess. See query.cpp.
 //=============================================================================
 

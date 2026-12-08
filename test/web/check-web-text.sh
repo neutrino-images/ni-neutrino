@@ -3,15 +3,15 @@
 #
 # The pages keep their words one file per part, so ten of them can be written at once
 # without anybody editing a file somebody else is in. The price is that nothing holds
-# the files to each other, and both faults below are ones the old catalogue has today
+# the files to each other, and both faults below are ones the old catalogue had
 # and nothing ever reported.
 #
-# The first is a key in one language and not in the other. data/y-web's two
-# catalogues have 498 keys each and disagree about two of them, which on screen is a
+# The first is a key in one language and not in the other. The two catalogues of
+# yWeb, removed with data/y-web, had 498 keys each and disagreed about two of them, which on screen is a
 # word in the wrong language for whoever picked that language.
 #
-# The second is an HTML entity in a value. 53 lines of the German y-web catalogue
-# carry one, which was right when a value went into a page as markup and is wrong
+# The second is an HTML entity in a value. 53 lines of the German yWeb catalogue
+# carried one, which was right when a value went into a page as markup and is wrong
 # here: these pages draw text as text, so &uuml; reaches the screen as the six
 # characters it is spelled with.
 #

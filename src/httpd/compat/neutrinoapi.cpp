@@ -74,9 +74,8 @@ typedef httpd::compat::CNeutrinoAPI CNeutrinoAPI;
 static const char * iso639filename = ISO_639_TAB;
 
 // neutrinoapi.h declares both of these inside httpd::compat, so the
-// definitions have to sit in that namespace too: left at file scope, as the
-// unnamespaced original had them, either symbol collides with the same name
-// the old nhttpd copy still defines at file scope in the same program.
+// definitions have to sit in that namespace too, not at file scope as the
+// unnamespaced original had them.
 namespace httpd
 {
 namespace compat

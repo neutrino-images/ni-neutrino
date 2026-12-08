@@ -12,7 +12,7 @@
 # application's state instead is declared std::atomic<int>.
 #
 # Three rules:
-#   R1  no source file under src/nhttpd, src/httpd or src/coreapi names a list
+#   R1  no source file under src/httpd or src/coreapi names a list
 #       channelsInit() replaces, channelList or bouquetList;
 #   R2  no body of a coreapi::application... function in src/neutrino.cpp and
 #       none of CNeutrinoApp::zapPossible names one of them, and coreapi is
@@ -103,7 +103,7 @@ count() {
 LIST_FLOOR=13
 # Files each scanned directory must still hold, and the definitions R2 must
 # still find, each exactly once.
-REQUIRED_FILES="src/nhttpd/tuxboxapi/controlapi.cpp src/httpd/http.cpp src/httpd/mcp/channelname.cpp src/coreapi/channels.cpp src/coreapi/box/channelsource_real.cpp"
+REQUIRED_FILES="src/httpd/compat/controlapi.cpp src/httpd/http.cpp src/httpd/mcp/channelname.cpp src/coreapi/channels.cpp src/coreapi/box/channelsource_real.cpp"
 REQUIRED_DEFS="applicationMode applicationCanZap zapPossible"
 
 tmp=`mktemp -d` || exit 1
@@ -160,7 +160,7 @@ bad=0
 
 # R1
 : > "$tmp/files"
-for d in nhttpd httpd coreapi; do
+for d in httpd coreapi; do
 	[ -d "$SRC/src/$d" ] || fail "no directory $SRC/src/$d"
 	find "$SRC/src/$d" -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.hpp' -o -name '*.c' \) \
 		> "$tmp/found" || fail "cannot list $SRC/src/$d"

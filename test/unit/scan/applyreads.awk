@@ -94,7 +94,7 @@ index($0, mark) == 1 {
 	rel = "/" rel
 	reset()
 	skipfile = 0
-	if (rel ~ /\/nhttpd\// || rel ~ /\/coreapi\/settings\// || rel ~ /\/apply_[a-z0-9_]+\.cpp$/ ||
+	if (rel ~ /\/coreapi\/settings\// || rel ~ /\/apply_[a-z0-9_]+\.cpp$/ ||
 	    rel ~ /settingssource_real\.cpp$/ ||
 	    rel ~ /settings_manager/ || rel ~ /\/test\//)
 		skipfile = 1
