@@ -972,22 +972,18 @@ void cGLCD::Run(void)
 					static uint32_t *fbp = fb->getFrameBufferPointer();
 					int lcd_width = bitmap->Width();
 					int lcd_height = bitmap->Height();
+					/* An OSD in which nothing shows counts as drawn: the bitmap
+					   is black by then, and the display must not keep what it
+					   showed before. */
 #if BOXMODEL_VUSOLO4K || BOXMODEL_VUDUO4K || BOXMODEL_VUDUO4KSE || BOXMODEL_VUULTIMO4K || BOXMODEL_VUUNO4KSE
 					unsigned int fb_stride = fb->getStride() / 4;
-					if (!showImage(fbp, fb_stride, fb_height, 0, 0, lcd_width, lcd_height, false, false))
-					{
+					showImage(fbp, fb_stride, fb_height, 0, 0, lcd_width, lcd_height, false, false);
 #else
 					static int fb_width = fb->getScreenWidth(true);
-					if (!showImage(fbp, fb_width, fb_height, 0, 0, lcd_width, lcd_height, false, true))
-					{
+					showImage(fbp, fb_width, fb_height, 0, 0, lcd_width, lcd_height, false, true);
 #endif
-						usleep(500000);
-					}
-					else
-					{
-						lcd->SetScreen(bitmap->Data(), lcd_width, lcd_height);
-						lcd->Refresh(false);
-					}
+					lcd->SetScreen(bitmap->Data(), lcd_width, lcd_height);
+					lcd->Refresh(false);
 				}
 				else
 					usleep(100000);
