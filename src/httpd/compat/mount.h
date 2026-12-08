@@ -154,6 +154,11 @@ extern const std::size_t kMaxUnknownLegacyNames;
    extern and not a copy kept beside it. */
 extern const std::size_t kMaxSendfileBytes;
 
+/* The file at path read whole into body, as HANDLED_SENDFILE answers with it:
+   opened once without following a link, a regular file of at most
+   kMaxSendfileBytes, read on that descriptor. False where any of that fails. */
+bool readSentFile(const std::string &path, std::string &body);
+
 // What installDispatch is given: a fully populated legacy request, answered
 // in place on the same object (status, httpStatus, ResponseMimeType and
 // yresult are all written there, the same way Execute always has).

@@ -141,6 +141,36 @@ bool legacyConfigWithheld(const std::string &config, const std::string &key)
 	return nameLooksSecret(key);
 }
 
+std::string withoutSecretLines(const std::string &text)
+{
+	std::string out;
+	size_t start = 0;
+	while (start < text.size())
+	{
+		size_t end = text.find('\n', start);
+		end = (end == std::string::npos) ? text.size() : end + 1;	// the line with its end
+		const size_t sign = text.find('=', start);
+		bool secret = false;
+		if (sign != std::string::npos && sign < end)
+		{
+			size_t from = start, to = sign;
+			while (from < to && (text[from] == ' ' || text[from] == '\t'))
+				++from;
+			while (to > from && (text[to - 1] == ' ' || text[to - 1] == '\t'))
+				--to;
+			std::string name = text.substr(from, to - from);
+			for (size_t i = 0; i < name.size(); ++i)
+				if (name[i] >= 'A' && name[i] <= 'Z')
+					name[i] = (char) (name[i] - 'A' + 'a');
+			secret = nameLooksSecret(name);
+		}
+		if (!secret)
+			out.append(text, start, end - start);
+		start = end;
+	}
+	return out;
+}
+
 CStringList legacyConfigReadable(const std::string &config, const CStringList &all)
 {
 	CStringList out;

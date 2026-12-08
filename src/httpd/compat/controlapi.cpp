@@ -54,6 +54,7 @@
 extern CPictureViewer *g_PicViewer;
 
 #include "httpd/compat/helper.h"
+#include "httpd/compat/mount.h"
 #include "httpd/compat/query.h"
 #include "httpd/compat/scriptrunner.h"
 #include "httpd/compat/settingsfile.h"
@@ -167,6 +168,27 @@ static const char *getVersionInfoPath()
 	return IMAGE_VERSION_FILE;
 }
 
+// The most an image's version file may hold to be answered with; the ones
+// images carry are around a thousand bytes.
+static const size_t VERSION_INFO_MAX = 64 * 1024;
+
+/* The image's version file as an answer, without the lines that hold a
+   secret: the file is a list of name=value lines, and one of them can be a
+   key (withoutSecretLines). It is read once as a sent file is
+   (readSentFile: one open without following a link, a regular file) and
+   written as text; nothing of it is sent by its name. 404 where there is no
+   such file, where it cannot be read or is longer than VERSION_INFO_MAX. */
+static void sendVersionInfo(httpd::compat::CyhookHandler *hh)
+{
+	std::string text;
+	if (!httpd::compat::readSentFile(getVersionInfoPath(), text) || text.size() > VERSION_INFO_MAX)
+	{
+		hh->SetError(httpd::compat::HTTP_NOT_FOUND);
+		return;
+	}
+	hh->Write(httpd::compat::withoutSecretLines(text));
+}
+
 //=============================================================================
 // constructor und destructor
 //=============================================================================
@@ -227,7 +249,7 @@ const CControlAPI::TyCgiCall CControlAPI::yCgiCallList[]=
 	{"info",		&CControlAPI::InfoCGI,			"text/plain"},
 	{"boxinfo",		&CControlAPI::BoxInfoCGI,		"text/plain"},
 	{"osinfo",		&CControlAPI::OsInfoCGI,		"text/plain"},
-	{"version",		&CControlAPI::VersionCGI,		""},
+	{"version",		&CControlAPI::VersionCGI,		"text/plain"},
 	{"reloadsetup",		&CControlAPI::ReloadNeutrinoSetupCGI,	""},
 	{"reloadplugins",	&CControlAPI::ReloadPluginsCGI,		""},
 	{"reloadchannels",	&CControlAPI::ReloadChannelsCGI,	""},
@@ -879,7 +901,7 @@ void CControlAPI::InfoCGI(CyhookHandler *hh)
 		if (hh->ParamList["1"] == "streaminfo")		// print streaminfo
 			SendStreamInfo(hh);
 		else if (hh->ParamList["1"] == "version")	// send version file
-			hh->SendFile(getVersionInfoPath());
+			sendVersionInfo(hh);
 		else if (hh->ParamList["1"] == "httpdversion")	// print httpd version typ (just for compatibility)
 			hh->Write("3");
 		else if (hh->ParamList["1"] == "nhttpd_version")// print nhttpd version
@@ -2361,7 +2383,7 @@ void CControlAPI::EpgCGI(CyhookHandler *hh)
 //-----------------------------------------------------------------------------
 void CControlAPI::VersionCGI(CyhookHandler *hh)
 {
-	hh->SendFile(getVersionInfoPath());
+	sendVersionInfo(hh);
 }
 //-----------------------------------------------------------------------------
 void CControlAPI::ReloadNeutrinoSetupCGI(CyhookHandler *hh)

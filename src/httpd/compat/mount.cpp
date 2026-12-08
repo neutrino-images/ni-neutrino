@@ -187,6 +187,8 @@ void countCall(const std::string &name)
 // promises byte identity on, not a header name pulled from a shared constant.
 const char kRFC1123Fmt[] = "%a, %d %b %Y %H:%M:%S GMT";
 
+} // namespace
+
 /* What HANDLED_SENDFILE means once a legacy handler has set it: the file at
    hh.NewURL, read whole into the body. This is not the old server's own
    confinement machinery (mod_sendfile.cpp's GetFileName, an access() chain
@@ -246,8 +248,6 @@ bool readSentFile(const std::string &path, std::string &body)
 	::close(fd);
 	return ok;
 }
-
-} // namespace
 
 // A ceiling for the same reason static.cpp's own kMaxServedBytes is one: an
 // answer is built whole in memory before any of it goes out, so a name that
