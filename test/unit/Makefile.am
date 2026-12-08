@@ -163,6 +163,7 @@ coreapi_tests_SOURCES = \
 	zapit/test_zapitclient_await.cpp \
 	system/test_atomicfile.cpp \
 	system/test_heldmessages.cpp \
+	system/test_name_ending.cpp \
 	driver/test_postmsg.cpp \
 	driver/test_eventframe.cpp \
 	driver/test_tsaudiotype.cpp \
