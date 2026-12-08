@@ -267,3 +267,84 @@ TEST_CASE("a list the settings refuse is answered and left as it was", "[compat]
 }
 
 #endif // DISABLE_LEGACY_API
+
+// The image's version file is a list of name=value lines, and one of them can hold a
+// key; /control/version and /control/info?version answer it without those lines.
+using httpd::compat::withoutSecretLines;
+
+TEST_CASE("withoutSecretLines: the line that holds a key is left out and every other byte stays", "[compat][settingsfile]")
+{
+	const std::string text =
+		"distro=tuxbox\n"
+		"version=1.2.3\n"
+		"image_service_key=made-up-for-this-test\n"
+		"creator=somebody\n";
+	CHECK(withoutSecretLines(text) ==
+		"distro=tuxbox\n"
+		"version=1.2.3\n"
+		"creator=somebody\n");
+}
+
+TEST_CASE("withoutSecretLines: a name is read without its case and the blanks around it", "[compat][settingsfile]")
+{
+	CHECK(withoutSecretLines("a=1\n  IMAGE_SERVICE_KEY\t= made-up\nb=2\n") == "a=1\nb=2\n");
+	CHECK(withoutSecretLines("Image_Service_Key=made-up\n") == "");
+}
+
+TEST_CASE("withoutSecretLines: a line without the sign stays, whatever it says", "[compat][settingsfile]")
+{
+	const std::string text = "image_service_key\na line of words\n\n=\nx=1\n";
+	CHECK(withoutSecretLines(text) == text);
+}
+
+TEST_CASE("withoutSecretLines: a name ends where its line ends", "[compat][settingsfile]")
+{
+	// the sign of a later line makes no earlier line a name=value line
+	CHECK(withoutSecretLines("password\nx=1\n") == "password\nx=1\n");
+	CHECK(withoutSecretLines("plain\nimage_service_key=made-up\n") == "plain\n");
+	CHECK(withoutSecretLines("api_token\n\nb=2") == "api_token\n\nb=2");
+}
+
+TEST_CASE("withoutSecretLines: a value that names a key does not make its line one", "[compat][settingsfile]")
+{
+	const std::string text = "note=see image_service_key=elsewhere\nurl=http://192.0.2.1/?token=x\n";
+	CHECK(withoutSecretLines(text) == text);
+}
+
+TEST_CASE("withoutSecretLines: a last line without its line end is kept or left out like any other", "[compat][settingsfile]")
+{
+	CHECK(withoutSecretLines("") == "");
+	CHECK(withoutSecretLines("a=1\nb=2") == "a=1\nb=2");
+	CHECK(withoutSecretLines("a=1\nimage_service_key=made-up") == "a=1\n");
+	CHECK(withoutSecretLines("image_service_key=made-up\nb=2") == "b=2");
+}
+
+TEST_CASE("withoutSecretLines: a carriage return before the line end stays with its line", "[compat][settingsfile]")
+{
+	CHECK(withoutSecretLines("a=1\r\nimage_service_key=made-up\r\nb=2\r\n") == "a=1\r\nb=2\r\n");
+	CHECK(withoutSecretLines("image_service_key=one\napi_token=two\nweb_password=three\n") == "");
+}
+
+TEST_CASE("withoutSecretLines: of the names an image writes into its version file only the key is left out", "[compat][settingsfile]")
+{
+	// the names the tuxbox and the NI images write, /.version and /etc/image-version
+	static const char *const names[] = {
+		"distro", "distro_name", "distro_version", "distro_codename", "machine", "box_model",
+		"imagedir", "version", "imagedescription", "image_name", "image_version",
+		"image_base_version", "image_patch_version", "image_patch_source", "meta_tuxbox_dirty",
+		"meta_tuxbox_git_hash", "meta_tuxbox_describe", "image_file_name", "flash_backend",
+		"channel", "image_update_url", "image_update_info_file", "image_manifest_file",
+		"image_discovery_api_url", "image_service_key", "build_date", "creator", "builddate",
+		"imagename", "imageversion", "git_hash", "describe", "homepage", "docs", "forum",
+		"git", "boxtype", "boxmodel",
+	};
+	std::string text, want;
+	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
+	{
+		const std::string line = std::string(names[i]) + "=value\n";
+		text += line;
+		if (std::string(names[i]) != "image_service_key")
+			want += line;
+	}
+	CHECK(withoutSecretLines(text) == want);
+}
