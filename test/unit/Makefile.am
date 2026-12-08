@@ -146,6 +146,7 @@ coreapi_tests_SOURCES = \
 	coreapi/test_playback.cpp \
 	coreapi/test_result.cpp \
 	lib/connection/test_basicclient.cpp \
+	lib/libconfigfile/test_configfile.cpp \
 	lib/libnet/test_defaultroute.cpp \
 	coreapi/test_channelsource.cpp \
 	zapit/test_zapitchannel_copy.cpp \
