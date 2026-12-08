@@ -202,6 +202,22 @@ public:
 	   and the channels freed under that lock. False while there is no list
 	   or no selected entry. */
 	bool copyActiveChannel(t_channel_id &id, t_channel_id &epg_id, int &number, std::string *name = NULL);
+	/* List views open on screen, and zaps through a list: they hand
+	   messages on to handleMsg, in their own loop or in that of a window
+	   they show, and use their lists afterwards, so standbyMode leaves the
+	   reload of the SDT changes, which deletes the lists, for later while
+	   one is. */
+	std::atomic<int> list_views_open;
+	// Counts a list view or a zap as open for its scope.
+	class ListViewOpen
+	{
+		public:
+			ListViewOpen() { CNeutrinoApp::getInstance()->list_views_open++; }
+			~ListViewOpen() { CNeutrinoApp::getInstance()->list_views_open--; }
+		private:
+			ListViewOpen(const ListViewOpen &);
+			ListViewOpen &operator=(const ListViewOpen &);
+	};
 	/* lock_held: the caller holds the channel lock, the full reload does */
 	void invalidateChannelLists(bool lock_held = false);
 	int run(int argc, char **argv);
