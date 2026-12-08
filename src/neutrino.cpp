@@ -2473,6 +2473,21 @@ static unsigned int channels_clock_ms(void)
 	return (unsigned int)ts.tv_sec * 1000u + (unsigned int)(ts.tv_nsec / 1000000);
 }
 
+bool CNeutrinoApp::copyActiveChannel(t_channel_id &id, t_channel_id &epg_id, int &number, std::string *name)
+{
+	CServiceManager::ChannelGuard guard;
+	CChannelList *list = channelList;
+	CZapitChannel *channel = list ? list->activeEntry() : NULL;
+	if (!channel)
+		return false;
+	id = channel->getChannelID();
+	epg_id = channel->getEpgID();
+	number = channel->number;
+	if (name)
+		*name = channel->getName();
+	return true;
+}
+
 // The favourites bouquet, created where it is missing.
 void CNeutrinoApp::ensureFavoritesBouquet()
 {

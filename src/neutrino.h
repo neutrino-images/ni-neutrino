@@ -197,6 +197,11 @@ public:
 	void channelsInit(bool bOnly = false);
 	// The favourites bouquet, created where it is missing.
 	void ensureFavoritesBouquet();
+	/* The selected channel of the GUI's channel list, copied under the
+	   channel lock for a thread beside the main loop: the lists are swapped
+	   and the channels freed under that lock. False while there is no list
+	   or no selected entry. */
+	bool copyActiveChannel(t_channel_id &id, t_channel_id &epg_id, int &number, std::string *name = NULL);
 	/* lock_held: the caller holds the channel lock, the full reload does */
 	void invalidateChannelLists(bool lock_held = false);
 	int run(int argc, char **argv);
