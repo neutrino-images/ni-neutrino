@@ -451,6 +451,12 @@ Result<void> zap(ChannelId id, bool wake, bool stop_playback, bool cec)
 
 Result<void> setMode(Mode m, bool wake, bool cec)
 {
+	/* The movie player's loop takes the message and would switch the mode under the
+	   player, which stays on the screen over the new mode's channel. */
+	Result<void> idle = archive::playerIdle();
+	if (!idle.ok())
+		return idle;
+
 	Result<void> allowed = standbyAllows(wake);
 	if (!allowed.ok())
 		return allowed;
