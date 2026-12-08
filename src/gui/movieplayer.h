@@ -300,7 +300,6 @@ class CMoviePlayerGui : public CMenuTarget
 	void Init(void);
 	void PlayFile();
 	bool PlayFileStart();
-	bool hasVideoStream();
 	void PlayFileLoop();
 	void PlayFileEnd(bool restore = true);
 	void cutNeutrino();
