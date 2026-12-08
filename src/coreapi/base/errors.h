@@ -109,6 +109,7 @@ enum class ErrorCode
 	LimitTooLarge,
 	EmptyMessage,
 	MessageTooLong,
+	MessageHasZeroByte,
 	VolumeOutOfRange,
 	EmptyPath,
 	RelativePath,
@@ -251,6 +252,10 @@ enum class ErrorCode
 	RecordingHoldsTuner,
 	// Asked again with stop_playback set, the file playing is ended first.
 	PlaybackRunning,
+	/* A message sent through this layer is still on the screen. The box shows
+	   one at a time, so the next one is refused rather than stacked over it;
+	   over once the message is gone. */
+	MessageOnScreen,
 	// The directory holding it may only be read, so nothing of it was removed.
 	MediumReadOnly,
 
@@ -481,6 +486,7 @@ inline const char *codeString(ErrorCode c)
 		case ErrorCode::LimitTooLarge: return "limit-too-large";
 		case ErrorCode::EmptyMessage: return "empty-message";
 		case ErrorCode::MessageTooLong: return "message-too-long";
+		case ErrorCode::MessageHasZeroByte: return "message-has-zero-byte";
 		case ErrorCode::VolumeOutOfRange: return "volume-out-of-range";
 		case ErrorCode::EmptyPath: return "empty-path";
 		case ErrorCode::RelativePath: return "relative-path";
@@ -536,6 +542,7 @@ inline const char *codeString(ErrorCode c)
 		case ErrorCode::BoxInStandby: return "box-in-standby";
 		case ErrorCode::RecordingHoldsTuner: return "recording-holds-tuner";
 		case ErrorCode::PlaybackRunning: return "playback-running";
+		case ErrorCode::MessageOnScreen: return "message-on-screen";
 		case ErrorCode::MediumReadOnly: return "medium-read-only";
 		case ErrorCode::BadScript: return "bad-script";
 		case ErrorCode::BadTable: return "bad-table";

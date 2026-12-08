@@ -302,6 +302,7 @@ unsigned eventNumber(BoxEvent e)
 		case BoxEvent::Restart:        return NeutrinoMessages::RESTART;
 		case BoxEvent::Hint:           return NeutrinoMessages::EVT_POPUP;
 		case BoxEvent::Message:        return NeutrinoMessages::EVT_EXTMSG;
+		case BoxEvent::ApiMessage:     return NeutrinoMessages::EVT_API_MESSAGE;
 		case BoxEvent::SetVolume:      return NeutrinoMessages::EVT_SET_VOLUME;
 		case BoxEvent::SetMute:        return NeutrinoMessages::EVT_SET_MUTE;
 		case BoxEvent::LockRemote:     return NeutrinoMessages::LOCK_RC;

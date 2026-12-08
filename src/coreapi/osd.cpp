@@ -37,6 +37,10 @@
 #include <OpenThreads/Mutex>
 #include <OpenThreads/ScopedLock>
 
+#include <pthread.h>
+#include <stdint.h>
+#include <time.h>
+
 /* The names the box's keys travel under and the codes behind them, generated
    from the input layer's own header. The kernel's header first, because the
    generated one only fills in the names that one does not carry. */
@@ -94,7 +98,32 @@ bool videoSystemNeeds1080(int system)
 	}
 }
 
-Result<void> message(MessageKind kind, const std::string &text)
+namespace
+{
+
+/* The message sent through message() that holds the screen: its number, 0 for
+   none, whether the loop has taken it up to show it, and when it was sent. A
+   message waiting to be shown and one on the screen are told apart because only
+   the first may run out. Set by the caller's thread, taken up and cleared by the
+   thread that draws the screen. */
+pthread_mutex_t g_message_lock = PTHREAD_MUTEX_INITIALIZER;
+uint32_t g_message_id = 0;
+uint32_t g_message_last_id = 0;
+bool g_message_shown = false;
+long g_message_since = 0;
+long g_message_clock_for_test = 0;
+
+long messageClock()
+{
+	if (g_message_clock_for_test != 0)
+		return g_message_clock_for_test;
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return (long) ts.tv_sec;
+}
+
+// What every text has to be before it goes to the screen, by either way.
+Result<void> checkText(const std::string &text)
 {
 	// The box draws an empty frame for an empty message and waits for it to be
 	// dismissed, so nothing is sent for one.
@@ -111,11 +140,104 @@ Result<void> message(MessageKind kind, const std::string &text)
 		return fail(Status::InvalidArgument, ErrorCode::MessageTooLong,
 			    std::string("a message is at most ") + bound + " bytes long");
 	}
+	return ok();
+}
+
+} // namespace
+
+Result<void> message(MessageKind kind, const std::string &text, const std::string &from)
+{
+	Result<void> checked = checkText(text);
+	if (!checked.ok())
+		return checked;
+	// The text travels ended by a zero byte, so one inside it would cut it short.
+	if (text.find('\0') != std::string::npos)
+		return fail(Status::InvalidArgument, ErrorCode::MessageHasZeroByte,
+			    "a message has no zero byte in it");
+
+	pthread_mutex_lock(&g_message_lock);
+	const long now = messageClock();
+	const bool held = g_message_id != 0 &&
+		(g_message_shown || now - g_message_since < MESSAGE_PENDING_SECONDS);
+	uint32_t id = 0;
+	if (!held)
+	{
+		if (++g_message_last_id == 0)
+			g_message_last_id = 1;
+		id = g_message_last_id;
+		g_message_id = id;
+		g_message_shown = false;
+		g_message_since = now;
+	}
+	pthread_mutex_unlock(&g_message_lock);
+	if (held)
+		return fail(Status::Conflict, ErrorCode::MessageOnScreen,
+			    "a message is on the screen; send the next one once it is gone");
+
+	/* The layout the loop reads: a kind byte, the message's number in this
+	   machine's byte order, then the sender and the text, each ending in a zero
+	   byte, because nothing else says where either ends. A zero byte inside the
+	   sender would end it early and move the text, so the sender is taken up to
+	   the first one. */
+	std::string body;
+	body.reserve(1 + sizeof(id) + from.size() + 1 + text.size() + 1);
+	body += (char) (kind == MessageKind::Box ? 1 : 0);
+	body.append((const char *) &id, sizeof(id));
+	body += from.c_str();
+	body += '\0';
+	body += text;
+	body += '\0';
+	Result<void> sent = postEvent(BoxEvent::ApiMessage, body.data(), body.size());
+	if (!sent.ok())
+		messageGone(id);
+	return sent;
+}
+
+Result<void> oldPagesMessage(MessageKind kind, const std::string &text)
+{
+	Result<void> checked = checkText(text);
+	if (!checked.ok())
+		return checked;
 
 	BoxEvent e = (kind == MessageKind::Hint) ? BoxEvent::Hint : BoxEvent::Message;
 	// The terminator travels with the words: the loop hands the block on as a
 	// string and nothing else says where it ends.
 	return postEvent(e, text.c_str(), text.size() + 1);
+}
+
+bool takeMessage(uint32_t id)
+{
+	pthread_mutex_lock(&g_message_lock);
+	// Once: a second delivery of the same message would open a second window over the first.
+	const bool ours = id != 0 && id == g_message_id && !g_message_shown;
+	if (ours)
+		g_message_shown = true;
+	pthread_mutex_unlock(&g_message_lock);
+	return ours;
+}
+
+void messageGone(uint32_t id)
+{
+	pthread_mutex_lock(&g_message_lock);
+	if (id != 0 && id == g_message_id)
+	{
+		g_message_id = 0;
+		g_message_shown = false;
+	}
+	pthread_mutex_unlock(&g_message_lock);
+}
+
+void forgetMessageForTest()
+{
+	pthread_mutex_lock(&g_message_lock);
+	g_message_id = 0;
+	g_message_shown = false;
+	pthread_mutex_unlock(&g_message_lock);
+}
+
+void setMessageClockForTest(long now)
+{
+	g_message_clock_for_test = now;
 }
 
 Result<int> volume()

@@ -557,8 +557,12 @@ enum class BoxEvent
 	Shutdown,
 	Reboot,
 	Restart,
+	/* The old web pages' hint and message box, whose text the loop reads the old
+	   way (osd::oldPagesMessage), and a message from the API, shown as written
+	   (osd::message). */
 	Hint,
 	Message,
+	ApiMessage,
 	SetVolume,
 	SetMute,
 	LockRemote,

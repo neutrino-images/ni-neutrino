@@ -158,6 +158,7 @@ coreapi_tests_SOURCES = \
 	zapit/test_zapitclient_bouquetwrite.cpp \
 	system/test_atomicfile.cpp \
 	driver/test_postmsg.cpp \
+	driver/test_eventframe.cpp \
 	driver/test_tsaudiotype.cpp \
 	driver/test_streamformat.cpp \
 	coreapi/test_eventbus.cpp \

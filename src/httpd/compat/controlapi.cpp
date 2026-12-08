@@ -863,7 +863,7 @@ void CControlAPI::MessageCGI(CyhookHandler *hh)
 		message += hh->ParamList["timeout"];
 	}
 
-	if (coreapi::osd::message(kind, message).ok())
+	if (coreapi::osd::oldPagesMessage(kind, message).ok())
 		hh->SendOk();
 	else
 		hh->SendError();

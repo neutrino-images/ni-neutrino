@@ -2040,6 +2040,7 @@ const char * locale_real_names[] =
 	"messagebox.error",
 	"messagebox.exit",
 	"messagebox.feature_not_supported",
+	"messagebox.from",
 	"messagebox.info",
 	"messagebox.need_reboot",
 	"messagebox.no",
