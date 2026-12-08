@@ -111,15 +111,20 @@ struct Files
    the socket a command goes out on. Put back from a destructor, because a case that
    fails unwinds past whatever it would have written at the end. The routes are answered
    out of the tables the server ships. */
+/* The box shows a TV channel: a shift is started only where it shows a programme,
+   and a case about something else leaves it there. */
 struct Wired
 {
 	FakeRecordingSource     recordings;
 	FakeEventSink           events;
+	FakeChannelSource       channels;
 	InstalledRecordingSource in_recordings;
 	InstalledEventSink      in_events;
+	InstalledChannelSource  in_channels;
 
-	Wired() : in_recordings(&recordings), in_events(&events)
+	Wired() : in_recordings(&recordings), in_events(&events), in_channels(&channels)
 	{
+		channels.mode = NeutrinoModes::mode_tv;
 		httpd::setRoutesForTest(NULL);
 	}
 

@@ -4146,3 +4146,56 @@ TEST_CASE("a mode change while the movie player plays is refused and posts nothi
 	REQUIRE(authedPost("/api/v1/mode", "{\"mode\":\"tv\",\"wake\":true}").code == 202);
 	REQUIRE(box.commands.posted.size() == 2);
 }
+
+TEST_CASE("a time shift is refused where the box would start none", "[write][refusals]")
+{
+	ShippedRoutes shipped;
+	BoxFixture box;
+	FakeRecordingSource recordings;
+	InstalledRecordingSource installed_recordings(&recordings);
+
+	box.channels.mode = NeutrinoModes::mode_standby;
+	const Reply standby = authedPost("/api/v1/recordings/timeshift", "");
+	box.channels.mode = NeutrinoModes::mode_ts;
+	coreapi::archive::notePlaying("/media/hdd/movie/one.ts");
+	const Reply file = authedPost("/api/v1/recordings/timeshift", "");
+	coreapi::archive::notePlaying(std::string());
+	box.channels.mode = NeutrinoModes::mode_audio;
+	const Reply audio = authedPost("/api/v1/recordings/timeshift", "");
+	box.channels.mode_status = coreapi::Status::NotFound;
+	const Reply starting = authedPost("/api/v1/recordings/timeshift", "");
+	box.channels.mode_status = coreapi::Status::Ok;
+
+	REQUIRE(standby.code == 409);
+	REQUIRE(standby.body.find("/errors/box-in-standby") != std::string::npos);
+	REQUIRE(file.code == 409);
+	REQUIRE(file.body.find("/errors/playback-running") != std::string::npos);
+	REQUIRE(audio.code == 409);
+	REQUIRE(audio.body.find("/errors/no-running-channel") != std::string::npos);
+	REQUIRE(starting.code == 409);
+	REQUIRE(starting.body.find("/errors/mode-unavailable") != std::string::npos);
+	REQUIRE(box.events.sent.empty());
+
+	// A channel, and a web channel, which the loop shifts without a player.
+	box.channels.mode = NeutrinoModes::mode_tv;
+	REQUIRE(authedPost("/api/v1/recordings/timeshift", "").code == 202);
+	box.channels.mode = NeutrinoModes::mode_webradio;
+	REQUIRE(authedPost("/api/v1/recordings/timeshift", "").code == 202);
+	REQUIRE(box.events.sent.size() == 2);
+	REQUIRE(box.events.sent[0].id == (unsigned) NeutrinoMessages::EVT_START_TIMESHIFT);
+	REQUIRE(box.events.sent[1].id == (unsigned) NeutrinoMessages::EVT_START_TIMESHIFT);
+}
+
+// Ending a shift where none is kept is refused, as the route states.
+TEST_CASE("ending a time shift where none is kept is refused", "[write][refusals]")
+{
+	ShippedRoutes shipped;
+	BoxFixture box;
+	FakeRecordingSource recordings;
+	InstalledRecordingSource installed_recordings(&recordings);
+
+	const Reply none = authedDelete("/api/v1/recordings/timeshift");
+	REQUIRE(none.code == 404);
+	REQUIRE(none.body.find("/errors/no-timeshift") != std::string::npos);
+	REQUIRE(box.events.sent.empty());
+}
