@@ -71,14 +71,20 @@ enum class Mode { Tv, Radio };
 
 // The channel is looked up before the message goes out, because a posted command
 // reports nothing back and a zap to an id nobody has would otherwise be
-// unobservable. NotFound then, and nothing is posted. Conflict while a recording
-// holds the tuner the channel needs, while the movie player plays a file unless
-// stop_playback is set, and in standby unless wake is set, in that order.
+// unobservable. NotFound then, and nothing is posted. Conflict while a plugin the
+// box started has not returned, while a recording holds the tuner the channel
+// needs, while the movie player plays a file unless stop_playback is set, and in
+// standby unless wake is set, in that order.
 // cec false wakes a box in standby without switching the television on, whatever
 // hdmi_cec_view_on says; see wakeLeavingTv.
+//
+// A plugin counts as started once the loop runs it, not when start is posted: a
+// zap sent right after a start can still pass and wait behind the plugin.
 Result<void> zap(ChannelId id, bool wake, bool stop_playback, bool cec = true);
 
-// Conflict in standby unless wake is set. cec as on a zap.
+// Conflict while a plugin the box started has not returned (as for zap), while
+// the movie player plays, and in standby unless wake is set, in that order. cec as
+// on a zap.
 Result<void> setMode(Mode m, bool wake, bool cec = true);
 
 /* The age a web channel's name carries, as the box reads it before it plays one: the

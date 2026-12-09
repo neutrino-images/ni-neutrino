@@ -21,6 +21,7 @@
 #include "channels.h"
 #include "coreapi/archive.h"
 #include "coreapi/playback.h"
+#include "coreapi/plugins.h"
 #include "coreapi/base/errors.h"
 #include "coreapi/base/deps.h"
 #include "coreapi/base/eventbus.h"
@@ -429,6 +430,21 @@ Result<void> standbyAllows(bool wake)
 	return ok();
 }
 
+namespace
+{
+/* A plugin the box started holds the screen, and with it the loop, until it returns; a
+   zap or a mode change posted meanwhile would wait behind it and arrive later unasked,
+   or go through under a plugin that hands the loop's messages on. Neither is what the
+   caller was told, so both are refused while one runs. */
+Result<void> screenFree()
+{
+	if (plugins::running())
+		return fail(Status::Conflict, ErrorCode::PluginRunning,
+			    "a plugin the box started has not returned yet");
+	return ok();
+}
+} // namespace
+
 /* THE TELEVISION LEFT AS IT IS, FOR A COMMAND THAT WAKES THE BOX.
 
    The loop wakes a sleeping box itself for a zap, a mode change with wakeup and
@@ -468,6 +484,10 @@ Result<void> zap(ChannelId id, bool wake, bool stop_playback, bool cec)
 		return fail(s, ErrorCode::ChannelListUnavailable,
 			    "the channel list could not be read");
 
+	Result<void> screen = screenFree();
+	if (!screen.ok())
+		return screen;
+
 	// Before standby: waking the box would not free the tuner.
 	bool possible = false;
 	s = channelSource().canZap(id, possible);
@@ -501,6 +521,10 @@ Result<void> zap(ChannelId id, bool wake, bool stop_playback, bool cec)
 
 Result<void> setMode(Mode m, bool wake, bool cec)
 {
+	Result<void> screen = screenFree();
+	if (!screen.ok())
+		return screen;
+
 	/* The movie player's loop takes the message and would switch the mode under the
 	   player, which stays on the screen over the new mode's channel. */
 	Result<void> idle = archive::playerIdle();

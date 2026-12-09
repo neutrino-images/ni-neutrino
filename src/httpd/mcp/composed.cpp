@@ -808,6 +808,7 @@ const RouteRefusal kRecordRefusals[] = {
 const RouteRefusal kSwitchRefusals[] = {
 	HTTPD_REFUSES(InvalidArgument, AmbiguousChannel, kAmbiguousSample),
 	HTTPD_REFUSES(NotFound, NoSuchChannel, "no channel is called arte"),
+	HTTPD_REFUSES(Conflict, PluginRunning, "a plugin the box started has not returned yet"),
 	HTTPD_REFUSES(Conflict, BoxInStandby, "the box is in standby"),
 	HTTPD_REFUSES(Conflict, RecordingHoldsTuner, "a recording holds the tuner this channel needs"),
 	HTTPD_REFUSES(Conflict, PlaybackRunning, "something is playing in the movie player"),
@@ -957,7 +958,8 @@ const Endpoint kComposedEndpoints[] = {
 	  "switches the box to a channel named by its name or its id",
 	  "Switches the box to a channel, named by its name as the box lists it or by its hexadecimal "
 	  "id. A file the movie player is playing refuses with playback-running unless stop_playback is "
-	  "true; a box in standby refuses with box-in-standby unless wake is true.",
+	  "true; a box in standby refuses with box-in-standby unless wake is true. A plugin on the box's "
+	  "screen refuses with plugin-running whatever the flags say.",
 	  HTTPD_PARAMS(kSwitchParams), &kSwitchSchema, &switchChannel, false,
 	  Answers200, HTTPD_REFUSALS(kSwitchRefusals) },
 	{ Method::Post, "/mcp/tools/set_timer", AuthLevel::Write,

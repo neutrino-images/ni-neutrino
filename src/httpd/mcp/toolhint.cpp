@@ -94,6 +94,9 @@ const Hint kHints[] = {
 	{ coreapi::ErrorCode::SettingsSectionDenied,
 	  "No AI client may ever change this section or credential; tell the user to change it in "
 	  "ni-web directly. Do not try another way." },
+	{ coreapi::ErrorCode::PluginRunning,
+	  "A plugin the box started has not ended yet, and the box starts no second one; list_plugins says when it is "
+	  "free again. Tell the user, and do not start it again at once." },
 };
 
 bool takes(const Endpoint &ep, const char *name)
@@ -119,6 +122,15 @@ bool isArchiveRoute(const Endpoint &ep)
 	return ep.path != NULL && std::strncmp(ep.path, kArchivePrefix, sizeof(kArchivePrefix) - 1) == 0;
 }
 
+// The routes that switch the box to a channel or a mode, which a plugin on the screen holds up.
+bool isSwitchingRoute(const Endpoint &ep)
+{
+	if (ep.path == NULL)
+		return false;
+	if (ep.method == Put)
+		return std::strcmp(ep.path, "/mcp/tools/switch_channel") == 0;
+	return ep.method == Post && (std::strcmp(ep.path, "/api/v1/zap") == 0 || std::strcmp(ep.path, "/api/v1/mode") == 0);
+}
 } // namespace
 
 const char *retryHint(coreapi::ErrorCode code, const Endpoint &ep)
@@ -129,6 +141,11 @@ const char *retryHint(coreapi::ErrorCode code, const Endpoint &ep)
 		                           "or with set_standby (on false), which needs the system scope.";
 	if (code == coreapi::ErrorCode::PlaybackRunning)
 		return takes(ep, "stop_playback") ? "Retry with stop_playback true." : NULL;
+	/* A switch of channel or mode waits for the plugin; starting a plugin keeps the words for
+	   a second start from the table above. */
+	if (code == coreapi::ErrorCode::PluginRunning && isSwitchingRoute(ep))
+		return "A plugin is on the box's screen, and the box switches neither channel nor mode until it ends. "
+		       "Tell the user to close it at the box; list_plugins says when it has. Then ask again.";
 	// The archive and a running recording are looked up through different tools.
 	if (code == coreapi::ErrorCode::NoSuchRecording)
 		return isArchiveRoute(ep) ? "list_archive shows the finished recordings and their ids."
