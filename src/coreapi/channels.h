@@ -180,6 +180,13 @@ Result<void> setBouquetChannels(const std::string &name, const ChannelIdList &id
    everything no other bouquet holds emptied and refilling. */
 Result<void> announceBouquetsChanged();
 
+namespace internal
+{
+// Whether the lock every bouquet change runs under is held right now, asked from a
+// thread other than the one that changes.
+bool bouquetsLockTaken();
+} // namespace internal
+
 } // namespace channels
 } // namespace coreapi
 

@@ -35,6 +35,9 @@
 #include <limits.h>
 #include <stdlib.h>
 
+#include <OpenThreads/ReentrantMutex>
+#include <OpenThreads/ScopedLock>
+
 #include <neutrinoMessages.h>
 #include <timerdclient/timerdtypes.h>
 #include <zapit/types.h>
@@ -345,11 +348,30 @@ Result<CaidList> currentCaids()
 	return ok(std::move(out));
 }
 
+namespace
+{
+
+/* Held around every bouquet change this layer makes, from the check that resolves the
+   name and asks the bouquets through the write and its reading back. Two changes at
+   once could each pass a check the other then makes untrue, and a change found by
+   position could land on another bouquet once a second change had moved them. A
+   reading of the channel lists holds it as well: it changes the bouquets under such a
+   check as much as a write does. Never held by the box's own threads. Reentrant, so
+   that a caller holding it may have a change made on the same thread. */
+OpenThreads::ReentrantMutex &bouquetsLock()
+{
+	static OpenThreads::ReentrantMutex lock;
+	return lock;
+}
+
+} // namespace
+
 Result<void> reloadChannels(bool hard)
 {
 	/* The services are written out for the soft reading and not for the hard
 	   one, which is the whole of what the two are: writing them out first is
 	   what makes what the box holds win over what is on the disc. */
+	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Status s = channelSource().reloadChannels(!hard, hard ? kHardReload : kSoftReload);
 	/* The channel stack was not there to be asked, which is the one way this
 	   fails and is the same thing as a channel list that cannot be read. */
@@ -664,6 +686,7 @@ Result<void> probeChannels(const std::string &name, const ChannelIdList &ids, Mo
 
 Result<void> addBouquet(const std::string &name)
 {
+	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	uint32_t taken = 0;
 	Status s = channelSource().bouquetByName(name, taken);
 	if (s == Status::Ok)
@@ -681,6 +704,7 @@ Result<void> addBouquet(const std::string &name)
 
 Result<void> renameBouquet(const std::string &from, const std::string &to)
 {
+	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(from);
 	if (!at.ok())
 		return fail(at.error());
@@ -713,6 +737,7 @@ Result<void> renameBouquet(const std::string &from, const std::string &to)
 
 Result<void> moveBouquet(const std::string &name, Direction d)
 {
+	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
 		return fail(at.error());
@@ -740,6 +765,7 @@ Result<void> moveBouquet(const std::string &name, Direction d)
 
 Result<void> deleteBouquet(const std::string &name)
 {
+	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
 		return fail(at.error());
@@ -752,6 +778,7 @@ Result<void> deleteBouquet(const std::string &name)
 
 Result<void> setBouquetHidden(const std::string &name, bool hidden)
 {
+	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
 		return fail(at.error());
@@ -764,6 +791,7 @@ Result<void> setBouquetHidden(const std::string &name, bool hidden)
 
 Result<void> setBouquetLock(const std::string &name, bool locked)
 {
+	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
 		return fail(at.error());
@@ -776,6 +804,7 @@ Result<void> setBouquetLock(const std::string &name, bool locked)
 
 Result<void> setBouquetChannels(const std::string &name, const ChannelIdList &ids, Mode kind)
 {
+	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
 		return fail(at.error());
@@ -822,6 +851,19 @@ Result<void> announceBouquetsChanged()
 	EventBus::instance().publish(e);
 	return ok();
 }
+
+namespace internal
+{
+
+bool bouquetsLockTaken()
+{
+	if (bouquetsLock().trylock() != 0)
+		return true;
+	bouquetsLock().unlock();
+	return false;
+}
+
+} // namespace internal
 
 } // namespace channels
 } // namespace coreapi
