@@ -5553,6 +5553,9 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 		COsdHelpers::getInstance()->changeOsdResolution((uint32_t) data);
 		return messages_return::handled;
 	}
+	else if (msg == NeutrinoMessages::EVT_ADZAP) {
+		return CAdZapMenu::handleMsg(msg, data);
+	}
 	else if( msg == NeutrinoMessages::EVT_RECORDMODE ) {
 		/* sent by rcinput, when got msg from zapit about record activated/deactivated */
 		/* should be sent when no record running */
@@ -6327,6 +6330,9 @@ void CNeutrinoApp::ExitRun(int exit_code)
 
 	// A setting's job left on the worker would meet what is stopped and deleted below.
 	coreapi::applyWorker().close();
+	/* AdZap's worker reads the running channel and posts to the GUI; it
+	   ends before the lists are reloaded and deleted below */
+	CAdZapMenu::Stop();
 
 #ifdef ENABLE_LCD4LINUX
 	// A restart the close above gave up on cannot start the service again after this.
@@ -7340,6 +7346,9 @@ int CNeutrinoApp::exec(CMenuTarget* parent, const std::string & actionKey)
 			// Closed to the bouquet writers as in ExitRun.
 			coreapi::editgate::closing();
 			coreapi::applyWorker().close();
+			/* AdZap's worker takes the channel lock, which goes with the
+			   service manager when stop_daemons ends zapit (EXIT_CLEANUP) */
+			CAdZapMenu::Stop();
 #ifdef ENABLE_LCD4LINUX
 			CLCD4l::getInstance()->Shutdown(g_settings.lcd4l_support != 0);
 #endif
@@ -7430,6 +7439,8 @@ void CNeutrinoApp::stopDaemonsForFlash()
 {
 	// Closed to the bouquet writers as in ExitRun.
 	coreapi::editgate::closing();
+	// as at a restart: AdZap's worker ends ahead of zapit
+	CAdZapMenu::Stop();
 	stop_daemons(false, true);
 }
 
