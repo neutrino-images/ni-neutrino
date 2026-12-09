@@ -368,6 +368,10 @@ OpenThreads::ReentrantMutex &bouquetsLock()
 	return lock;
 }
 
+/* The outermost BouquetWrite of the calling thread, which the marks of the writes
+   nested in it go to. */
+thread_local BouquetWrite *outermost_write = NULL;
+
 } // namespace
 
 Result<void> reloadChannels(bool hard)
@@ -375,13 +379,19 @@ Result<void> reloadChannels(bool hard)
 	/* The services are written out for the soft reading and not for the hard
 	   one, which is the whole of what the two are: writing them out first is
 	   what makes what the box holds win over what is on the disc. */
+	BouquetWrite write;
+	if (!write.admitted())
+		return editedAtBox();
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
+	BouquetWrite::markSent();
 	Status s = channelSource().reloadChannels(!hard, hard ? kHardReload : kSoftReload);
 	/* The channel stack was not there to be asked, which is the one way this
 	   fails and is the same thing as a channel list that cannot be read. */
 	if (s != Status::Ok)
 		return fail(s, ErrorCode::ChannelListUnavailable,
 			    "the box did not read its channel lists again");
+	// The daemon answers the reading once it is through with it.
+	BouquetWrite::markSettled();
 	return ok();
 }
 
@@ -560,6 +570,8 @@ Result<void> writeOut()
 // three outcomes are one code, which is stated where the code is declared.
 Result<void> changed(Status s)
 {
+	// Whatever the answer, the daemon may hold commands of this change.
+	BouquetWrite::markSent();
 	if (s != Status::Ok)
 		return fail(s, ErrorCode::BouquetNotChanged,
 			    "the box did not change the bouquet");
@@ -690,6 +702,9 @@ Result<void> probeChannels(const std::string &name, const ChannelIdList &ids, Mo
 
 Result<void> addBouquet(const std::string &name)
 {
+	BouquetWrite write;
+	if (!write.admitted())
+		return editedAtBox();
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	uint32_t taken = 0;
 	Status s = channelSource().bouquetByName(name, taken);
@@ -708,6 +723,9 @@ Result<void> addBouquet(const std::string &name)
 
 Result<void> renameBouquet(const std::string &from, const std::string &to)
 {
+	BouquetWrite write;
+	if (!write.admitted())
+		return editedAtBox();
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(from);
 	if (!at.ok())
@@ -741,6 +759,9 @@ Result<void> renameBouquet(const std::string &from, const std::string &to)
 
 Result<void> moveBouquet(const std::string &name, Direction d)
 {
+	BouquetWrite write;
+	if (!write.admitted())
+		return editedAtBox();
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
@@ -769,6 +790,9 @@ Result<void> moveBouquet(const std::string &name, Direction d)
 
 Result<void> deleteBouquet(const std::string &name)
 {
+	BouquetWrite write;
+	if (!write.admitted())
+		return editedAtBox();
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
@@ -782,6 +806,9 @@ Result<void> deleteBouquet(const std::string &name)
 
 Result<void> setBouquetHidden(const std::string &name, bool hidden)
 {
+	BouquetWrite write;
+	if (!write.admitted())
+		return editedAtBox();
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
@@ -795,6 +822,9 @@ Result<void> setBouquetHidden(const std::string &name, bool hidden)
 
 Result<void> setBouquetLock(const std::string &name, bool locked)
 {
+	BouquetWrite write;
+	if (!write.admitted())
+		return editedAtBox();
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
@@ -808,6 +838,9 @@ Result<void> setBouquetLock(const std::string &name, bool locked)
 
 Result<void> setBouquetChannels(const std::string &name, const ChannelIdList &ids, Mode kind)
 {
+	BouquetWrite write;
+	if (!write.admitted())
+		return editedAtBox();
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> changing(bouquetsLock());
 	Result<uint32_t> at = position(name);
 	if (!at.ok())
@@ -835,6 +868,48 @@ Result<void> setBouquetChannels(const std::string &name, const ChannelIdList &id
 	return probeChannels(name, ids, kind);
 }
 
+BouquetWrite::BouquetWrite()
+	: outermost_(outermost_write == NULL),
+	  unsettled_(false)
+{
+	if (outermost_)
+		outermost_write = this;
+}
+
+BouquetWrite::~BouquetWrite()
+{
+	if (!outermost_)
+		return;
+	outermost_write = NULL;
+	/* The gate is given back after this body, by the member's destructor, so
+	   the box stays out until the daemon has confirmed. */
+	if (gate_.admitted() && unsettled_)
+		(void) channelSource().settleCommands();
+}
+
+bool BouquetWrite::admitted() const
+{
+	return gate_.admitted();
+}
+
+void BouquetWrite::markSent()
+{
+	if (outermost_write != NULL)
+		outermost_write->unsettled_ = true;
+}
+
+void BouquetWrite::markSettled()
+{
+	if (outermost_write != NULL)
+		outermost_write->unsettled_ = false;
+}
+
+Result<void> editedAtBox()
+{
+	return fail(Status::Busy, ErrorCode::BouquetsEditedAtBox,
+		    "the box is editing or reloading its bouquets right now; nothing was changed");
+}
+
 Result<void> announceBouquetsChanged()
 {
 	/* The wait first. None of the writes the box is given is answered by the
@@ -846,6 +921,7 @@ Result<void> announceBouquetsChanged()
 	if (s != Status::Ok)
 		return fail(s, ErrorCode::BouquetNotChanged,
 			    "the change did not reach the box");
+	BouquetWrite::markSettled();
 
 	/* It names no bouquet. What a change does is not confined to the bouquet it
 	   was made about, because a move renumbers its neighbour and a delete moves

@@ -1137,6 +1137,11 @@ const Param kReloadParams[] = {
 		"`false` (the default) writes the channels the box holds in memory to disc first and then reads them back, so memory wins; `true` skips the write, so the files on disc win over memory"),
 };
 
+const RouteRefusal kReloadRefusals[] = {
+	HTTPD_REFUSES(Busy, BouquetsEditedAtBox,
+		"the box is editing or reloading its bouquets; nothing was changed"),
+};
+
 const Param kZapParams[] = {
 	HTTPD_BODY_REQUIRED("channel_id", ParamType::ChannelId,
 		"the channel to play, hexadecimal, up to 16 digits, as `GET /api/v1/channels` answers it"),
@@ -1281,6 +1286,8 @@ const RouteRefusal kSetModeRefusals[] = {
 };
 
 const RouteRefusal kMakeBouquetRefusals[] = {
+	HTTPD_REFUSES(Busy, BouquetsEditedAtBox,
+		"the box is editing or reloading its bouquets; nothing was changed"),
 	HTTPD_REFUSES(Conflict, NameTaken,
 		"a bouquet of that name is already there"),
 	HTTPD_REFUSES(Internal, BouquetNotChanged,
@@ -1288,6 +1295,8 @@ const RouteRefusal kMakeBouquetRefusals[] = {
 };
 
 const RouteRefusal kRemoveBouquetRefusals[] = {
+	HTTPD_REFUSES(Busy, BouquetsEditedAtBox,
+		"the box is editing or reloading its bouquets; nothing was changed"),
 	HTTPD_REFUSES(NotFound, NoSuchBouquet,
 		"no bouquet of that name"),
 	HTTPD_REFUSES(Internal, BouquetNotChanged,
@@ -1295,6 +1304,8 @@ const RouteRefusal kRemoveBouquetRefusals[] = {
 };
 
 const RouteRefusal kRenameBouquetRefusals[] = {
+	HTTPD_REFUSES(Busy, BouquetsEditedAtBox,
+		"the box is editing or reloading its bouquets; nothing was changed"),
 	HTTPD_REFUSES(NotFound, NoSuchBouquet,
 		"no bouquet of that name"),
 	HTTPD_REFUSES(Conflict, NameTaken,
@@ -1304,6 +1315,8 @@ const RouteRefusal kRenameBouquetRefusals[] = {
 };
 
 const RouteRefusal kMoveBouquetRefusals[] = {
+	HTTPD_REFUSES(Busy, BouquetsEditedAtBox,
+		"the box is editing or reloading its bouquets; nothing was changed"),
 	HTTPD_REFUSES(InvalidArgument, AlreadyAtTheEnd,
 		"the bouquet is already at that end of the list"),
 	HTTPD_REFUSES(NotFound, NoSuchBouquet,
@@ -1313,6 +1326,8 @@ const RouteRefusal kMoveBouquetRefusals[] = {
 };
 
 const RouteRefusal kHideBouquetRefusals[] = {
+	HTTPD_REFUSES(Busy, BouquetsEditedAtBox,
+		"the box is editing or reloading its bouquets; nothing was changed"),
 	HTTPD_REFUSES(NotFound, NoSuchBouquet,
 		"no bouquet of that name"),
 	HTTPD_REFUSES(Internal, BouquetNotChanged,
@@ -1320,6 +1335,8 @@ const RouteRefusal kHideBouquetRefusals[] = {
 };
 
 const RouteRefusal kLockBouquetRefusals[] = {
+	HTTPD_REFUSES(Busy, BouquetsEditedAtBox,
+		"the box is editing or reloading its bouquets; nothing was changed"),
 	HTTPD_REFUSES(NotFound, NoSuchBouquet,
 		"no bouquet of that name"),
 	HTTPD_REFUSES(Internal, BouquetNotChanged,
@@ -1327,6 +1344,8 @@ const RouteRefusal kLockBouquetRefusals[] = {
 };
 
 const RouteRefusal kFillBouquetRefusals[] = {
+	HTTPD_REFUSES(Busy, BouquetsEditedAtBox,
+		"the box is editing or reloading its bouquets; nothing was changed"),
 	HTTPD_REFUSES(InvalidArgument, BadInt,
 		"the body is not one array of hexadecimal channel identifiers"),
 	HTTPD_REFUSES(InvalidArgument, TooManyChannels,
@@ -1433,6 +1452,7 @@ const Endpoint kChannelEndpoints[] = {
 	  "Makes a new, empty user bouquet. Fill it with `PUT /api/v1/bouquets/{bouquet}/channels`. The answer is `201` once the box has written its bouquet file and the new name reads back from its list; no `Location` header, the bouquet is addressed by the name that was sent.\n\n"
 	  "**Side effects:** the bouquet file is written and reloaded, and every client sees a `bouquets-changed` event on `GET /api/v1/events`.\n\n"
 	  "**Refusals:**\n"
+	  "- `409 bouquets-edited-at-box`: the box is editing or reloading its bouquets; nothing was changed. Ask again once that has ended.\n"
 	  "- `409 name-taken`: a bouquet of that name exists; choose another name.\n"
 	  "- `500 bouquet-not-changed`: the box did not take the change or it did not read back; read `GET /api/v1/bouquets` and try again.\n\n"
 	  "**Related:** `GET /api/v1/bouquets`, `DELETE /api/v1/bouquets/{bouquet}`.",
@@ -1443,6 +1463,7 @@ const Endpoint kChannelEndpoints[] = {
 	  "Removes a bouquet together with the channel entries it holds. Every bouquet after it moves up 1 place, so the `id` numbers of `GET /api/v1/bouquets` change.\n\n"
 	  "**Side effects:** the bouquet file is written and reloaded, and every client sees a `bouquets-changed` event on `GET /api/v1/events`.\n\n"
 	  "**Refusals:**\n"
+	  "- `409 bouquets-edited-at-box`: the box is editing or reloading its bouquets; nothing was changed. Ask again once that has ended.\n"
 	  "- `404 no-such-bouquet`: no bouquet has that name; read the names from `GET /api/v1/bouquets`.\n"
 	  "- `500 bouquet-not-changed`: the box did not take the change or it did not read back.\n\n"
 	  "**Related:** `POST /api/v1/bouquets`.",
@@ -1453,6 +1474,7 @@ const Endpoint kChannelEndpoints[] = {
 	  "Gives a bouquet a new name. Afterwards the bouquet is addressed by the new name only: the old path no longer names anything.\n\n"
 	  "**Side effects:** the bouquet file is written and reloaded, and every client sees a `bouquets-changed` event on `GET /api/v1/events`.\n\n"
 	  "**Refusals:**\n"
+	  "- `409 bouquets-edited-at-box`: the box is editing or reloading its bouquets; nothing was changed. Ask again once that has ended.\n"
 	  "- `404 no-such-bouquet`: no bouquet has the name in the path.\n"
 	  "- `409 name-taken`: a bouquet already carries the new name, which includes renaming a bouquet to its own name.\n"
 	  "- `500 bouquet-not-changed`: the box did not take the change, or the old name is still there or the new one is missing afterwards.\n\n"
@@ -1464,6 +1486,7 @@ const Endpoint kChannelEndpoints[] = {
 	  "Moves a bouquet 1 place up or down the bouquet list, swapping it with its neighbour; this also swaps their `id` numbers. To move a bouquet further, send the request again.\n\n"
 	  "**Side effects:** the bouquet file is written and reloaded, and every client sees a `bouquets-changed` event on `GET /api/v1/events`.\n\n"
 	  "**Refusals:**\n"
+	  "- `409 bouquets-edited-at-box`: the box is editing or reloading its bouquets; nothing was changed. Ask again once that has ended.\n"
 	  "- `400 already-at-the-end`: the bouquet is first and `direction` is `up`, or last and `direction` is `down`.\n"
 	  "- `404 no-such-bouquet`: no bouquet has that name.\n"
 	  "- `500 bouquet-not-changed`: the box did not take the move or it did not read back.\n\n"
@@ -1475,6 +1498,7 @@ const Endpoint kChannelEndpoints[] = {
 	  "Hides a bouquet from the channel lists the box shows on screen, or shows it again. A hidden bouquet is still answered by `GET /api/v1/bouquets` with `hidden: true`.\n\n"
 	  "**Side effects:** the bouquet file is written and reloaded, and every client sees a `bouquets-changed` event on `GET /api/v1/events`.\n\n"
 	  "**Refusals:**\n"
+	  "- `409 bouquets-edited-at-box`: the box is editing or reloading its bouquets; nothing was changed. Ask again once that has ended.\n"
 	  "- `404 no-such-bouquet`: no bouquet has that name.\n"
 	  "- `500 bouquet-not-changed`: the box did not take the change or it did not read back.",
 	  HTTPD_PARAMS(kHiddenParams), NULL, &hideBouquet, false,
@@ -1484,6 +1508,7 @@ const Endpoint kChannelEndpoints[] = {
 	  "Locks a bouquet behind the box's parental PIN, or unlocks it. The lock applies on the box's own screen; this API does not ask for the PIN.\n\n"
 	  "**Side effects:** the bouquet file is written and reloaded, and every client sees a `bouquets-changed` event on `GET /api/v1/events`.\n\n"
 	  "**Refusals:**\n"
+	  "- `409 bouquets-edited-at-box`: the box is editing or reloading its bouquets; nothing was changed. Ask again once that has ended.\n"
 	  "- `404 no-such-bouquet`: no bouquet has that name.\n"
 	  "- `500 bouquet-not-changed`: the box did not take the change or it did not read back.",
 	  HTTPD_PARAMS(kLockedParams), NULL, &lockBouquet, false,
@@ -1492,16 +1517,18 @@ const Endpoint kChannelEndpoints[] = {
 	  "asks the box to read its channel lists again",
 	  "Makes the box read its channel and bouquet files again, for example after they were changed on disc. By default it first writes the channels it holds in memory to disc, so nothing it holds is lost; with `hard: true` it skips that write and the files on disc win. `202` means the box has taken the request and reloads on its own loop.\n\n"
 	  "**Refusals:**\n"
+	  "- `409 bouquets-edited-at-box`: the box is editing or reloading its bouquets; nothing was changed. Ask again once that has ended.\n"
 	  "- `channel-list-unavailable` (a 5xx status): the box's channel manager could not be reached; try again later.\n\n"
 	  "**Related:** `GET /api/v1/channels`, `GET /api/v1/bouquets`.",
 	  HTTPD_PARAMS(kReloadParams), NULL, &reloadChannelLists, false,
-	  Answers202, HTTPD_NO_REFUSALS },
+	  Answers202, HTTPD_REFUSALS(kReloadRefusals) },
 	{ Method::Put, "/api/v1/bouquets/{bouquet}/channels", AuthLevel::Write,
 	  "replaces the television or the radio members of it with the channels the body names, in the order it names them, and empties that half for a body naming none; the body is a JSON array of hexadecimal channel identifiers",
 	  "Replaces the television or the radio channels of a bouquet with the channels the body lists, in that order; the other list of the bouquet stays as it is. `[]` empties the list. The body is a JSON array of hexadecimal channel id strings, at most 4096; every id is checked before anything changes, so a refused request leaves the bouquet untouched.\n\n"
 	  "To add or remove 1 channel, read the current list with `GET /api/v1/channels?bouquet={id}&mode=...`, change it and send the whole list back.\n\n"
 	  "**Side effects:** the bouquet file is written and reloaded, the box renumbers the channels it shows, and every client sees a `bouquets-changed` event on `GET /api/v1/events`. Removing a channel from the last bouquet that held it can take that channel off the box.\n\n"
 	  "**Refusals:**\n"
+	  "- `409 bouquets-edited-at-box`: the box is editing or reloading its bouquets; nothing was changed. Ask again once that has ended.\n"
 	  "- `400 bad-int` or `400 bad-string`: the body is not 1 JSON array of hexadecimal ids of up to 16 digits.\n"
 	  "- `400 too-many-channels`: more than 4096 ids.\n"
 	  "- `404 no-such-channel`: an id names no channel; nothing was changed.\n"

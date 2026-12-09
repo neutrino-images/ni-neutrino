@@ -3,9 +3,9 @@ answer members narrower than free text	56
 body examples their routes accepted	33
 groups the document declares	22
 parameters the document describes	178
-refusals the document states against a route	1057
-refusals the routes declare of their own	189
-refusals the shipped routes were seen to give	267
+refusals the document states against a route	1065
+refusals the routes declare of their own	197
+refusals the shipped routes were seen to give	275
 routes the document describes	131
 shapes the document files against a route	65
 success codes the document states	143

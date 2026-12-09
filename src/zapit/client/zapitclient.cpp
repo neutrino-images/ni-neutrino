@@ -324,6 +324,33 @@ int CZapitClient::getMode()
 	return response.mode;
 }
 
+/* The smallest question the daemon answers, asked for the answer alone: the
+   daemon serves one connection at a time and in order, so it answers this only
+   once it is through with every command sent before it, by anyone. */
+bool CZapitClient::awaitCommands()
+{
+	bool gone;
+	return awaitCommands(gone);
+}
+
+bool CZapitClient::awaitCommands(bool &gone)
+{
+	OpenThreads::ScopedLock<OpenThreads::Mutex> lock(mutex);
+	gone = false;
+	if (!send(CZapitMessages::CMD_GET_MODE))
+	{
+		gone = peerAbsent();
+		close_connection();
+		return false;
+	}
+
+	CZapitMessages::responseGetMode response;
+	const bool answered = CBasicClient::receive_data((char* )&response, sizeof(response));
+
+	close_connection();
+	return answered;
+}
+
 void CZapitClient::setSubServices( subServiceList& subServices )
 {
 	unsigned int i;

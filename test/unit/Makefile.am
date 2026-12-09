@@ -145,6 +145,7 @@ coreapi_tests_SOURCES = \
 	coreapi/test_archive.cpp \
 	coreapi/test_playback.cpp \
 	coreapi/test_result.cpp \
+	coreapi/test_editgate.cpp \
 	lib/connection/test_basicclient.cpp \
 	lib/libconfigfile/test_configfile.cpp \
 	lib/libnet/test_defaultroute.cpp \
@@ -158,6 +159,7 @@ coreapi_tests_SOURCES = \
 	zapit/test_unicable_check.cpp \
 	zapit/test_zapitclient_getpids.cpp \
 	zapit/test_zapitclient_bouquetwrite.cpp \
+	zapit/test_zapitclient_await.cpp \
 	system/test_atomicfile.cpp \
 	driver/test_postmsg.cpp \
 	driver/test_eventframe.cpp \

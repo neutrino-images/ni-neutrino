@@ -36,6 +36,7 @@ noinst_LIBRARIES = libcoreapi.a
 
 libcoreapi_a_SOURCES = \
 	base/deps.cpp \
+	base/editgate.cpp \
 	box/channelsource_real.cpp \
 	box/systemsource_real.cpp \
 	box/tunersource_real.cpp \
@@ -159,6 +160,7 @@ libcoreapi_a_SOURCES = \
 
 noinst_HEADERS = \
 	base/errors.h \
+	base/editgate.h \
 	base/result.h \
 	base/types.h \
 	base/version.h \

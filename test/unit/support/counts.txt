@@ -23,7 +23,7 @@ defaults compared against this build's own load	260
 element defaults compared against the load	151
 element rows compared against the load	165
 elements of arrays held to a row	165
-error codes the header declares	170
+error codes the header declares	171
 fields the bound scan read	5
 fields the chooser scan read	8
 fields with a stated label	1
@@ -45,10 +45,10 @@ locale names the program has	3270
 memory backed folders tried	1
 number elements written and read back among their neighbours	147
 parameters the document describes	164
-refusals the document states against a route	954
+refusals the document states against a route	962
 refusals the header names	13
-refusals the routes declare of their own	159
-refusals the shipped routes were seen to give	229
+refusals the routes declare of their own	167
+refusals the shipped routes were seen to give	237
 routes the document describes	118
 rows compared against the load and save pass	398
 rows of the theme struct	26

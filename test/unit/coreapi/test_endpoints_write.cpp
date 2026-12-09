@@ -41,6 +41,8 @@
 #include "coreapi/archive.h"
 #include "coreapi/daemons.h"
 #include "coreapi/base/errors.h"
+#include "coreapi/base/editgate.h"
+#include "coreapi/channels.h"
 #include "coreapi/netfs.h"
 #include "coreapi/osd.h"
 #include "coreapi/base/schema.h"
@@ -4286,4 +4288,38 @@ TEST_CASE("ending a time shift where none is kept is refused", "[write][refusals
 	REQUIRE(none.code == 404);
 	REQUIRE(none.body.find("/errors/no-timeshift") != std::string::npos);
 	REQUIRE(box.events.sent.empty());
+}
+
+TEST_CASE("every bouquet route is refused while the box edits its bouquets, and changes nothing",
+          "[write][editgate]")
+{
+	ShippedRoutes shipped;
+	BoxFixture box;
+	giveBouquets(box.channels);
+	coreapi::editgate::BoxEdit edit;
+	REQUIRE(edit.take());
+
+	const Reply answers[] = {
+		authedPost("/api/v1/bouquets", "{\"name\":\"Neu\"}"),
+		authedDelete("/api/v1/bouquets/Erstes"),
+		authedPut("/api/v1/bouquets/Erstes/name", "{\"name\":\"Anders\"}"),
+		authedPut("/api/v1/bouquets/Zweites/position", "{\"direction\":\"up\"}"),
+		authedPut("/api/v1/bouquets/Erstes/hidden", "{\"on\":true}"),
+		authedPut("/api/v1/bouquets/Erstes/locked", "{\"on\":true}"),
+		authedPut("/api/v1/bouquets/Erstes/channels?mode=tv", "[\"2b66\"]"),
+		authedPost("/api/v1/channels/reload", "{}"),
+	};
+	for (size_t i = 0; i < sizeof(answers) / sizeof(answers[0]); ++i)
+	{
+		INFO(i);
+		REQUIRE(answers[i].code == 409);
+		REQUIRE(answers[i].body.find("bouquets-edited-at-box") != std::string::npos);
+	}
+	REQUIRE(box.channels.bouquets.size() == 2u);
+	REQUIRE(box.channels.bouquets[0].name == "Erstes");
+	REQUIRE(box.channels.saves == 0u);
+	REQUIRE(box.channels.reinits == 0u);
+
+	edit.giveBack();
+	REQUIRE(authedPut("/api/v1/bouquets/Erstes/name", "{\"name\":\"Anders\"}").code == 204);
 }

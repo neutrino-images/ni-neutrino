@@ -138,6 +138,7 @@ const Walked kWalked[] = {
 	CODE(TooManyAttempts),
 	CODE(TimerExists),
 	CODE(NameTaken),
+	CODE(BouquetsEditedAtBox),
 	CODE(NotAPlainFile),
 	CODE(SideFileInTheWay),
 	CODE(NotEmpty),

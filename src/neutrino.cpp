@@ -84,6 +84,7 @@
 #include <coreapi/box/apply_video.h>
 #include <coreapi/box/apply_weather.h>
 #include <coreapi/base/deps.h>
+#include <coreapi/base/editgate.h>
 #include <coreapi/base/messagebridge.h>
 
 #ifdef ENABLE_NI_WEB
@@ -5970,6 +5971,11 @@ void CNeutrinoApp::ExitRun(int exit_code)
 
 	shutdown_in_progress = 1;
 
+	/* From here on no change of the bouquets over the network and no new edit
+	   at the box is let in, and a writer that waits for the channel daemon to
+	   confirm its commands stops waiting: nothing is left to start an edit. */
+	coreapi::editgate::closing();
+
 	/* What waited for a string input is taken up now, while the daemons it
 	   may have to reach are up: this can run inside such an input and does
 	   not come back to it, and the saves below would otherwise put the values
@@ -7022,8 +7028,9 @@ int CNeutrinoApp::exec(CMenuTarget* parent, const std::string & actionKey)
 			CHint * hint = new CHint(LOCALE_SERVICEMENU_RESTART_HINT);
 			hint->paint();
 
+			// Closed to the bouquet writers as in ExitRun.
+			coreapi::editgate::closing();
 			coreapi::applyWorker().close();
-
 #ifdef ENABLE_LCD4LINUX
 			CLCD4l::getInstance()->Shutdown(g_settings.lcd4l_support != 0);
 #endif
@@ -7107,6 +7114,8 @@ bool CNeutrinoApp::changeNotify(const neutrino_locale_t /*OptionName*/, void * /
 
 void CNeutrinoApp::stopDaemonsForFlash()
 {
+	// Closed to the bouquet writers as in ExitRun.
+	coreapi::editgate::closing();
 	stop_daemons(false, true);
 }
 
@@ -7249,6 +7258,9 @@ void sighandler (int signum)
 			_exit(CNeutrinoApp::EXIT_NORMAL);
 		}
 		shutdown_in_progress = 1;
+		/* Closed to the bouquet writers as in ExitRun; a store to a lock-free
+		   flag, which a signal handler may make. */
+		coreapi::editgate::closing();
 		CVFD::getInstance()->ShowText("Exiting ...");
 		CNeutrinoApp::getInstance()->OnShutDown();
 		CProgressBarCache::pbcClear();

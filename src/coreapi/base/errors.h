@@ -312,6 +312,11 @@ enum class ErrorCode
 	   What it cannot promise is that nothing happened. A change made and not
 	   written out is one the box carries until it restarts. */
 	BouquetNotChanged,
+	/* A change of the bouquets, or a reading of the channel lists, asked for over the network
+	   while the box edits its bouquets on a screen of its own or runs a reload it put off.
+	   Nothing was changed; the edit at the box ends when its user leaves it, a reload by
+	   itself. */
+	BouquetsEditedAtBox,
 	/* A plugin the box has and whose own file did not take the change. The flag
 	   that keeps a plugin out of the box's menus lives in that file and nowhere
 	   else, so a write that did not land is a plugin still shown. */
@@ -566,6 +571,7 @@ inline const char *codeString(ErrorCode c)
 		case ErrorCode::ChangeRefused: return "change-refused";
 		case ErrorCode::SettingNotWritten: return "setting-not-written";
 		case ErrorCode::BouquetNotChanged: return "bouquet-not-changed";
+		case ErrorCode::BouquetsEditedAtBox: return "bouquets-edited-at-box";
 		case ErrorCode::PluginNotChanged: return "plugin-not-changed";
 		case ErrorCode::KeyNotSent: return "key-not-sent";
 		case ErrorCode::ScreenNotCaptured: return "screen-not-captured";

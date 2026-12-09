@@ -57,6 +57,10 @@ const Hint kHints[] = {
 	{ coreapi::ErrorCode::MediumReadOnly,
 	  "Tell the user the box may not remove files where this recording lies, such as a read-only share. "
 	  "Do not retry." },
+	{ coreapi::ErrorCode::BouquetsEditedAtBox,
+	  "Tell the user the box is editing or reloading its bouquets right now, so nothing was changed. If "
+	  "someone edits them at the box, they finish there first: leave the bouquet editor, or close the "
+	  "channel list they changed. A reload ends by itself. Then ask again. Do not retry on your own." },
 	{ coreapi::ErrorCode::EmptyWindow, "Make to later than from." },
 	{ coreapi::ErrorCode::NotPermitted,
 	  "This needs a scope the connection was not granted; ask the user to reconnect with it." },
