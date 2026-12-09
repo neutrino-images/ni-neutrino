@@ -1542,6 +1542,9 @@ const TagDoc kTags[] = {
 	{ "playback",
 	  "What the television shows: a live channel, a recording or another file, and where the "
 	  "player stands in it." },
+	{ "hbbtv",
+	  "The media of the HbbTV browser running on this box: the streams its pages play below "
+	  "them, where on the screen, and how far they got. Answered to the box itself only." },
 	{ "osd",
 	  "The screen somebody is sitting in front of: the message on it, the volume, the keys a "
 	  "remote sends, and a picture of what it shows." },

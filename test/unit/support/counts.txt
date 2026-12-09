@@ -11,8 +11,8 @@
 # to read rather than a constant to lower in each of several cases.
 answer members narrower than free text	47
 arrays held to a row for every element	14
-body examples their routes accepted	27
-body members the examples carry	39
+body examples their routes accepted	30
+body members the examples carry	31
 choice value names compared	589
 choices compared against a screen	0
 chooser call sites read	482
@@ -28,7 +28,7 @@ fields the bound scan read	5
 fields the chooser scan read	8
 fields with a stated label	1
 flags compared against a screen	8
-groups the document declares	21
+groups the document declares	22
 key code defaults compared against this build's own load	50
 key to field pairs read out of the program	612
 keys compared against what the program reads	401
@@ -48,7 +48,7 @@ parameters the document describes	164
 refusals the document states against a route	972
 refusals the header names	13
 refusals the routes declare of their own	177
-refusals the shipped routes were seen to give	247
+refusals the shipped routes were seen to give	255
 routes the document describes	118
 rows compared against the load and save pass	398
 rows of the theme struct	26

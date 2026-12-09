@@ -759,7 +759,7 @@ TEST_CASE("the groups are declared in the order somebody meets this box in", "[o
 	ShippedRoutes shipped;
 
 	static const char *const kMeant[] = {
-		"auth", "channels", "epg", "timers", "recordings", "playback", "osd", "settings",
+		"auth", "channels", "epg", "timers", "recordings", "playback", "hbbtv", "osd", "settings",
 		"system", "webserver",
 #ifdef ENABLE_MCP
 		"ai",
@@ -1718,11 +1718,13 @@ TEST_CASE("what a caller has to present is stated, and the second token is named
 	// described here as asking for nothing at all.
 	REQUIRE(open == 2);
 	REQUIRE(needing > 15);
-	/* Exactly three routes take a credential out of an address, and this is where that
-	   is said out loud. A fourth one appearing is a change somebody has to have meant:
-	   what a leaked address reaches is the sum of these, and a number nobody is holding
-	   is a number that grows. */
-	REQUIRE(in_address == 3);
+	/* Exactly nine routes take a credential out of an address, and this is where that
+	   is said out loud: the file, the archived recording and its playlist, and the six
+	   of the HbbTV media, which take the browser's scoped token and answer the box
+	   itself only. A tenth one appearing is a change somebody has to have meant: what
+	   a leaked address reaches is the sum of these, and a number nobody is holding is
+	   a number that grows. */
+	REQUIRE(in_address == 9);
 }
 
 TEST_CASE("the document is built once and handed out from where it was kept", "[openapi]")

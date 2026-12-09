@@ -204,7 +204,8 @@ const Endpoint kHbbtvEndpoints[] = {
 	  "- `403 not-from-this-box`: asked by another machine.\n\n"
 	  "**Related:** `POST /api/v1/hbbtv/stop`, `GET /api/v1/hbbtv`.",
 	  HTTPD_PARAMS(kPlayParams), NULL, &mediaPlay, true,
-	  Answers204, HTTPD_REFUSALS(kPlayRefusals) },
+	  Answers204, HTTPD_REFUSALS_AND_BODY(kPlayRefusals,
+		"{\"url\":\"https://media.example.org/clip/master.m3u8\",\"start\":0}") },
 	{ Method::Post, "/api/v1/hbbtv/pause", AuthLevel::Write,
 	  "holds the stream of the HbbTV browser",
 	  "Holds the stream where it is. Nothing playing is not refused.\n\n" HBBTV_ONLY_LOCAL
@@ -248,7 +249,8 @@ const Endpoint kHbbtvEndpoints[] = {
 	  "- `403 not-from-this-box`: asked by another machine.\n\n"
 	  "**Related:** `POST /api/v1/hbbtv/play`.",
 	  HTTPD_PARAMS(kWindowParams), NULL, &mediaWindow, true,
-	  Answers204, HTTPD_REFUSALS(kLocalRefusals) },
+	  Answers204, HTTPD_REFUSALS_AND_BODY(kLocalRefusals,
+		"{\"x\":880,\"y\":40,\"width\":360,\"height\":203,\"page_width\":1280,\"page_height\":720}") },
 };
 
 } // namespace

@@ -1744,7 +1744,10 @@ TEST_CASE("which routes take a credential out of an address, asked the way the t
 				++saying_yes;
 		}
 	}
-	REQUIRE(saying_yes == 3);
+	/* The file, the archived recording and its playlist, and the six routes of the
+	   HbbTV media: those read the browser's scoped token, and a scoped token counts
+	   only where this says yes, in a header as much as in the address. */
+	REQUIRE(saying_yes == 9);
 
 	setRoutesForTest(NULL);
 }

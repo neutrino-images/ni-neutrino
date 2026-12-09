@@ -1,11 +1,11 @@
 # Read over counts.txt in an --enable-mcp build only: a line here replaces the figure of its name or adds one.
 answer members narrower than free text	56
-body examples their routes accepted	33
-groups the document declares	22
+body examples their routes accepted	36
+groups the document declares	23
 parameters the document describes	178
 refusals the document states against a route	1075
 refusals the routes declare of their own	207
-refusals the shipped routes were seen to give	285
+refusals the shipped routes were seen to give	293
 routes the document describes	131
 shapes the document files against a route	65
 success codes the document states	143
