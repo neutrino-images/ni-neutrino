@@ -149,6 +149,7 @@ const Walked kWalked[] = {
 	CODE(RecordingHoldsTuner),
 	CODE(PlaybackRunning),
 	CODE(MessageOnScreen),
+	CODE(PluginRunning),
 	CODE(MediumReadOnly),
 	CODE(BadScript),
 	CODE(BadTable),

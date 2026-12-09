@@ -256,6 +256,10 @@ enum class ErrorCode
 	   one at a time, so the next one is refused rather than stacked over it;
 	   over once the message is gone. */
 	MessageOnScreen,
+	/* A plugin the box started has not returned yet. The box starts no second
+	   one meanwhile and drops the request without a word, so the request is
+	   refused here instead of being taken. */
+	PluginRunning,
 	// The directory holding it may only be read, so nothing of it was removed.
 	MediumReadOnly,
 
@@ -548,6 +552,7 @@ inline const char *codeString(ErrorCode c)
 		case ErrorCode::RecordingHoldsTuner: return "recording-holds-tuner";
 		case ErrorCode::PlaybackRunning: return "playback-running";
 		case ErrorCode::MessageOnScreen: return "message-on-screen";
+		case ErrorCode::PluginRunning: return "plugin-running";
 		case ErrorCode::MediumReadOnly: return "medium-read-only";
 		case ErrorCode::BadScript: return "bad-script";
 		case ErrorCode::BadTable: return "bad-table";
