@@ -247,7 +247,7 @@ const Endpoint kUpdateEndpoints[] = {
 	  "`GET /api/v1/recordings`.\n\n"
 	  "**Related:** `GET /api/v1/update/local`, `POST /api/v1/system/reboot`.",
 	  HTTPD_PARAMS(kStartParams), NULL, &startLocalUpdate, false,
-	  Answers202, HTTPD_REFUSALS(kStartRefusals) },
+	  Answers202, HTTPD_REFUSALS_AND_BODY(kStartRefusals, "{\"name\":\"ni-update.bin\"}") },
 	{ Method::Get, "/api/v1/update/online", AuthLevel::Read,
 	  "whether the update server has a newer image",
 	  "Asks the update server the box is set to, through the same check the box's menu "

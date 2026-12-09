@@ -11,8 +11,8 @@
 # to read rather than a constant to lower in each of several cases.
 answer members narrower than free text	47
 arrays held to a row for every element	14
-body examples their routes accepted	30
-body members the examples carry	31
+body examples their routes accepted	31
+body members the examples carry	30
 choice value names compared	589
 choices compared against a screen	0
 chooser call sites read	482

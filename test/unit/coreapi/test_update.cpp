@@ -20,6 +20,7 @@
 
 #include "support/catch.hpp"
 #include "support/fakes.h"
+#include "support/answers.h"
 
 #include "coreapi/base/deps.h"
 #include "coreapi/base/errors.h"
@@ -34,6 +35,7 @@
 #include <neutrinoMessages.h>
 
 #include <cstdio>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -452,6 +454,10 @@ TEST_CASE("the install route sends what the body names and answers accepted", "[
 	const update::Asked a = update::asked((const char *) deps.commands.posted[0].second);
 	REQUIRE(a.valid);
 	REQUIRE(a.path == fx.dir + "/ni-update.bin");
+
+	// And the body the document gives as its example is one the route takes.
+	REQUIRE(sendBodyExample("POST", "/api/v1/update/local", std::map<std::string, std::string>()) == 202);
+	REQUIRE(deps.commands.posted.size() == 2);
 }
 
 TEST_CASE("the install route says why it refuses", "[update]")
