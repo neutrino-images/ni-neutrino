@@ -161,6 +161,7 @@ coreapi_tests_SOURCES = \
 	zapit/test_zapitclient_bouquetwrite.cpp \
 	zapit/test_zapitclient_await.cpp \
 	system/test_atomicfile.cpp \
+	system/test_heldmessages.cpp \
 	driver/test_postmsg.cpp \
 	driver/test_eventframe.cpp \
 	driver/test_tsaudiotype.cpp \
@@ -386,6 +387,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-bedit-leave.sh \
 	scan/check-wire-arms-top-level.sh \
 	scan/check-script-menu-params.sh \
 	scan/check-channelsinit-hold.sh \
@@ -593,6 +595,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-bedit-leave \
 	scan-wire-arms-top-level \
 	scan-script-menu-params \
 	scan-channelsinit-hold \
@@ -795,6 +798,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-bedit-leave:
+	@$(SHELL) $(srcdir)/scan/check-bedit-leave.sh $(top_srcdir)
 
 scan-wire-arms-top-level:
 	@$(SHELL) $(srcdir)/scan/check-wire-arms-top-level.sh $(top_srcdir)
