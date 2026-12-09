@@ -3347,19 +3347,59 @@ void CNeutrinoApp::keepUntilSettled(coreapi::editgate::BoxEdit &hold, unsigned a
 bool CNeutrinoApp::saveBouquetsWhenFree()
 {
 	coreapi::editgate::BoxEdit *edit = new coreapi::editgate::BoxEdit();
-	const bool held = edit->take() && !(g_bouquetManager && g_bouquetManager->rebuilding());
-	const bool saved = g_Zapit->saveBouquets();
-	if (held)
-		settleBoxEdit(edit);
-	else
+	if (!edit->take() || (g_bouquetManager && g_bouquetManager->rebuilding()))
+	{
+		/* Saved at the top of the main loop instead, with the settings that hold
+		   then: a value kept from here could be older than one set since. Its
+		   failure is logged there; the screen has nothing to say yet. */
 		delete edit;
+		queueChannelReload([]() -> bool {
+			if (!g_Zapit->saveBouquets())
+				printf("[neutrino] saving the bouquet files failed\n");
+			return true;
+		});
+		return true;
+	}
+	const bool saved = g_Zapit->saveBouquets();
+	settleBoxEdit(edit);
 	return saved;
+}
+
+void CNeutrinoApp::queueChannelReload(const std::function<bool()> &job)
+{
+	queued_reloads.push_back(job);
+}
+
+/* In order, each under a hold of its own, so that a writer over the network is
+   refused while it runs; held after it until the channel daemon has confirmed
+   what it sent (settleBoxEdit). Stops for this turn while the daemon still
+   reloads, while a writer holds the gate, or while a hold still waits for the
+   daemon's confirmation, and goes on at the next turn. */
+void CNeutrinoApp::runQueuedReloads()
+{
+	while (!queued_reloads.empty())
+	{
+		if (g_bouquetManager && g_bouquetManager->rebuilding())
+			return;
+		coreapi::editgate::BoxEdit *edit = new coreapi::editgate::BoxEdit();
+		if (!edit->take())
+		{
+			delete edit;
+			return;
+		}
+		const std::function<bool()> job = queued_reloads.front();
+		queued_reloads.erase(queued_reloads.begin());
+		if (job())
+			settleBoxEdit(edit);
+		else
+			delete edit;
+	}
 }
 
 /* At the top of the main loop, where no list and no editor is open: kept holds
    whose thread could not be started get one, what the lists marked is saved
-   and their hold given back, and the favourites bouquet a busy gate kept from
-   being made is made. */
+   and their hold given back, the favourites bouquet a busy gate kept from
+   being made is made, and the queued reloads run. */
 void CNeutrinoApp::finishBoxEdits()
 {
 	startBoxSettles();
@@ -3380,6 +3420,7 @@ void CNeutrinoApp::finishBoxEdits()
 				channelsInit();
 		}
 	}
+	runQueuedReloads();
 }
 
 /* What waited for the string inputs to close, taken up in the order that keeps
@@ -5192,8 +5233,11 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 		}
 		if(webchannels_retry_timer && data == webchannels_retry_timer) {
 			webchannels_retry_timer = 0;
-			/* an intervening reload may have fixed the sources already */
-			if (g_bouquetManager && g_bouquetManager->getWebchannelsFailedDownloads() > 0) {
+			queueChannelReload([this]() -> bool {
+				/* An intervening reload may have fixed the sources already;
+				   asked when the job runs, which may be later. */
+				if (!g_bouquetManager || g_bouquetManager->getWebchannelsFailedDownloads() == 0)
+					return false;
 				g_bouquetManager->setWebchannelsReloadReason("boot_retry");
 				g_Zapit->reinitChannels();
 				/* The guide too, as the reload from the settings does: the
@@ -5203,7 +5247,8 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 				   failed the sources named by hand as well. */
 				xmltv_xml_readepg();
 				xmltv_xml_auto_readepg();
-			}
+				return true;
+			});
 			return messages_return::handled;
 		}
 	}
