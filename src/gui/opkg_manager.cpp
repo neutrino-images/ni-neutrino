@@ -409,13 +409,16 @@ int COPKGManager::exec(CMenuTarget* parent, const string &actionKey)
 
 					/* --autoremove takes along what the package alone needed,
 					   but only one step deep; the image's opkg-autoremove
-					   goes on until nothing unneeded is left. opkg takes a
+					   goes on until nothing unneeded is left. It runs whatever
+					   opkg's exit status: opkg ends with 255 after a complete
+					   removal when the package names one that is not installed,
+					   as a recommendation or an alternative. opkg takes a
 					   recommendation for a dependency and removes the package
 					   only when told to ignore it. */
 					std::string opts = recommending.empty() ? "" : "--force-depends ";
 					std::string cmd = pm_cmd[CMD_REMOVE] + opts + pkg_name;
 					if (access(OPKG_AUTOREMOVE, X_OK) == 0)
-						cmd += " && " OPKG_AUTOREMOVE;
+						cmd += "; " OPKG_AUTOREMOVE;
 					execCmd(cmd, CShellWindow::VERBOSE | CShellWindow::ACKNOWLEDGE_EVENT | CShellWindow::ACKNOWLEDGE);
 				}
 			}
