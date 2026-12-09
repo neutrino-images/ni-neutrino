@@ -1615,7 +1615,8 @@ TEST_CASE("the schema names the heading of the box's menu a setting stands under
 			CHECK_FALSE(row.isMember("group"));
 		}
 	}
-	CHECK(cec == 4);
+	// mode, view on, standby, wake up, sleep and volume
+	CHECK(cec == 6);
 	CHECK(page);
 
 	/* The video section's headings and nobody else's, each one a row of the answer stands
