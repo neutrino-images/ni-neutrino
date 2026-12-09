@@ -23,6 +23,7 @@
 #include "coreapi/archive.h"
 #include "coreapi/base/deps.h"
 #include "coreapi/base/errors.h"
+#include "coreapi/plugins.h"
 
 #include <utility>
 
@@ -155,6 +156,9 @@ Result<void> startTimeshift()
 	if (anyTimeshift(all))
 		return fail(Status::Conflict, ErrorCode::TimeshiftRunning,
 			    "the box is already keeping a shift");
+	Result<void> screen = plugins::screenFree();
+	if (!screen.ok())
+		return screen;
 
 	/* Refused where the loop would start nothing, rather than accepted and dropped
 	   there, or noted and started long after, once a player has ended. */
@@ -187,6 +191,9 @@ Result<void> stopTimeshift()
 	if (!anyTimeshift(all))
 		return fail(Status::NotFound, ErrorCode::NoTimeshift,
 			    "the box is keeping no shift");
+	Result<void> screen = plugins::screenFree();
+	if (!screen.ok())
+		return screen;
 
 	return postEvent(BoxEvent::StopTimeshift);
 }

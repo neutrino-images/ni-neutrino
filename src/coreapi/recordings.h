@@ -66,7 +66,8 @@ Result<void> stop(uint32_t id);
    end while it is keeping none. Both are read before the command goes out and
    both can be overtaken; what settles either for good is the loop, where the
    answer and the act are not separated by a thread. Ok says the command reached
-   the loop's socket and no more. */
+   the loop's socket and no more. While a plugin runs, Conflict PluginRunning
+   (plugins::screenFree), after those two and before the mode and the player. */
 Result<void> startTimeshift();
 Result<void> stopTimeshift();
 

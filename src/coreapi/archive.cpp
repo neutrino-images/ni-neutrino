@@ -23,6 +23,7 @@
 
 #include "coreapi/channels.h"
 #include "coreapi/library.h"
+#include "coreapi/plugins.h"
 #include "coreapi/recordings.h"
 #include "coreapi/base/deps.h"
 #include "coreapi/base/errors.h"
@@ -944,6 +945,9 @@ Result<void> play(const std::string &id, bool wake, bool stop_playback, bool cec
 	Result<Entry> e = find(id);
 	if (!e.ok())
 		return fail(e.error());
+	Result<void> screen = plugins::screenFree();
+	if (!screen.ok())
+		return screen;
 	Result<void> free = playbackAllows(stop_playback);
 	if (!free.ok())
 		return free;

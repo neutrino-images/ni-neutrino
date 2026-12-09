@@ -3656,14 +3656,14 @@ static void cecEvent(int event)
 			if (g_settings.hdmi_cec_wakeup)
 			{
 				printf("[neutrino] CEC: the television asks to wake up (event %d)\n", event);
-				coreapi::system::standby(false, false);
+				coreapi::system::standbyFromTelevision(false);
 			}
 			break;
 		case VIDEO_HDMI_CEC_EVENT_SLEEP:
 			if (g_settings.hdmi_cec_sleep)
 			{
 				printf("[neutrino] CEC: the television switched away, going to standby\n");
-				coreapi::system::standby(true, false);
+				coreapi::system::standbyFromTelevision(true);
 			}
 			break;
 		default:

@@ -131,6 +131,12 @@ bool isSwitchingRoute(const Endpoint &ep)
 		return std::strcmp(ep.path, "/mcp/tools/switch_channel") == 0;
 	return ep.method == Post && (std::strcmp(ep.path, "/api/v1/zap") == 0 || std::strcmp(ep.path, "/api/v1/mode") == 0);
 }
+
+bool isPluginStartRoute(const Endpoint &ep)
+{
+	return ep.method == Post && ep.path != NULL && std::strcmp(ep.path, "/api/v1/plugins/{name}/start") == 0;
+}
+
 } // namespace
 
 const char *retryHint(coreapi::ErrorCode code, const Endpoint &ep)
@@ -141,11 +147,17 @@ const char *retryHint(coreapi::ErrorCode code, const Endpoint &ep)
 		                           "or with set_standby (on false), which needs the system scope.";
 	if (code == coreapi::ErrorCode::PlaybackRunning)
 		return takes(ep, "stop_playback") ? "Retry with stop_playback true." : NULL;
-	/* A switch of channel or mode waits for the plugin; starting a plugin keeps the words for
-	   a second start from the table above. */
+	/* A switch of channel or mode waits for the plugin, starting a plugin keeps the words for a
+	   second start from the table above, and every other command a running plugin holds up is
+	   refused for the same reason. A plugin a timer started may run with nothing on the screen. */
 	if (code == coreapi::ErrorCode::PluginRunning && isSwitchingRoute(ep))
-		return "A plugin is on the box's screen, and the box switches neither channel nor mode until it ends. "
-		       "Tell the user to close it at the box; list_plugins says when it has. Then ask again.";
+		return "A plugin the box started is still running, and the box switches neither channel nor mode until it "
+		       "ends. If it is on the screen, the user can close it at the box; list_plugins says when it has "
+		       "ended. Then ask again.";
+	if (code == coreapi::ErrorCode::PluginRunning && !isPluginStartRoute(ep))
+		return "A plugin the box started is still running, and the box does not do this while it runs. If it is "
+		       "on the screen, the user can close it at the box; list_plugins says when it has ended. Then ask "
+		       "again.";
 	// The archive and a running recording are looked up through different tools.
 	if (code == coreapi::ErrorCode::NoSuchRecording)
 		return isArchiveRoute(ep) ? "list_archive shows the finished recordings and their ids."

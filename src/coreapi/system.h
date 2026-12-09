@@ -49,9 +49,17 @@ Result<void> standby(bool on);
 // the change, so a wake that is put off or comes from a recording boot keeps it.
 Result<void> standby(bool on, bool cec);
 
+// standby(on, false) for a change the television made over CEC itself: not refused
+// while a plugin runs, as the television is already off or on; the loop takes it
+// once the plugin lets it.
+Result<void> standbyFromTelevision(bool on);
+
 // Said once the box has gone into standby or come out of it. Asking is not
 // going: a request can be refused, and one can be dropped half way.
 void announceStandby(bool on);
+
+// Conflict PluginRunning while a plugin runs (plugins::screenFree), for these three
+// and for standby(true); waking is never held up.
 Result<void> reboot();
 Result<void> shutdown();
 Result<void> restart();

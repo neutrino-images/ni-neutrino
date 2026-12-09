@@ -25,6 +25,7 @@
 
 #include "coreapi/base/deps.h"
 #include "coreapi/base/eventbus.h"
+#include "coreapi/plugins.h"
 
 #include <neutrinoMessages.h>
 
@@ -48,6 +49,13 @@ Result<BoxInfo> info()
 
 Result<void> standby(bool on)
 {
+	// Only going to sleep: a timer may run a script while the box sleeps, and waking stays possible.
+	if (on)
+	{
+		Result<void> screen = plugins::screenFree();
+		if (!screen.ok())
+			return screen;
+	}
 	return postEvent(on ? BoxEvent::StandbyOn : BoxEvent::StandbyOff);
 }
 
@@ -55,6 +63,17 @@ Result<void> standby(bool on, bool cec)
 {
 	if (cec)
 		return standby(on);
+	if (on)
+	{
+		Result<void> screen = plugins::screenFree();
+		if (!screen.ok())
+			return screen;
+	}
+	return standbyFromTelevision(on);
+}
+
+Result<void> standbyFromTelevision(bool on)
+{
 	/* The loop holds the television back around the change itself: only there is
 	   the order known against a wake that is put off or a group run. */
 	const unsigned char leave = NeutrinoStandby::leave_tv;
@@ -69,11 +88,29 @@ void announceStandby(bool on)
 	EventBus::instance().publish(e);
 }
 
-Result<void> reboot() { return postEvent(BoxEvent::Reboot); }
+Result<void> reboot()
+{
+	Result<void> screen = plugins::screenFree();
+	if (!screen.ok())
+		return screen;
+	return postEvent(BoxEvent::Reboot);
+}
 
-Result<void> shutdown() { return postEvent(BoxEvent::Shutdown); }
+Result<void> shutdown()
+{
+	Result<void> screen = plugins::screenFree();
+	if (!screen.ok())
+		return screen;
+	return postEvent(BoxEvent::Shutdown);
+}
 
-Result<void> restart() { return postEvent(BoxEvent::Restart); }
+Result<void> restart()
+{
+	Result<void> screen = plugins::screenFree();
+	if (!screen.ok())
+		return screen;
+	return postEvent(BoxEvent::Restart);
+}
 
 Result<void> reloadSetup() { return postEvent(BoxEvent::ReloadSetup); }
 

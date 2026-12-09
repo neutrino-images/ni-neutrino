@@ -4373,3 +4373,95 @@ TEST_CASE("every bouquet route is refused while the box edits its bouquets, and 
 	edit.giveBack();
 	REQUIRE(authedPut("/api/v1/bouquets/Erstes/name", "{\"name\":\"Anders\"}").code == 204);
 }
+
+TEST_CASE("standby and the power routes are refused while a plugin runs and go through once it returns", "[write]")
+{
+	ShippedRoutes shipped;
+	BoxFixture box;
+	box.channels.mode = NeutrinoModes::mode_tv;
+	FakePluginSource plugins;
+	plugins.running = true;
+	InstalledPluginSource installed_plugins(&plugins);
+
+	const char *power[] = { "/api/v1/system/reboot", "/api/v1/system/shutdown", "/api/v1/system/restart" };
+	const Reply standby = authedPost("/api/v1/system/standby", "{\"on\":true}");
+	CHECK(standby.code == 409);
+	CHECK(standby.body.find("/errors/plugin-running") != std::string::npos);
+	for (size_t i = 0; i < sizeof(power) / sizeof(power[0]); ++i)
+	{
+		INFO(power[i]);
+		const Reply r = authedPost(power[i], "");
+		CHECK(r.code == 409);
+		CHECK(r.body.find("/errors/plugin-running") != std::string::npos);
+	}
+	CHECK(box.events.sent.empty());
+
+	// Waking is not held up: a timer may run a script while the box sleeps.
+	box.channels.mode = NeutrinoModes::mode_standby;
+	CHECK(authedPost("/api/v1/system/standby", "{\"on\":false}").code == 202);
+	CHECK(box.events.sent.size() == 1u);
+
+	plugins.running = false;
+	box.channels.mode = NeutrinoModes::mode_tv;
+	CHECK(authedPost("/api/v1/system/standby", "{\"on\":true}").code == 202);
+	for (size_t i = 0; i < sizeof(power) / sizeof(power[0]); ++i)
+		CHECK(authedPost(power[i], "").code == 202);
+	CHECK(box.events.sent.size() == 5u);
+}
+
+TEST_CASE("a time shift is refused while a plugin runs", "[write][recordings]")
+{
+	ShippedRoutes shipped;
+	BoxFixture box;
+	box.channels.mode = NeutrinoModes::mode_tv;
+	box.channels.current.id = kChannel;
+	FakeRecordingSource recordings;
+	InstalledRecordingSource installed_recordings(&recordings);
+	FakePluginSource plugins;
+	plugins.running = true;
+	InstalledPluginSource installed_plugins(&plugins);
+
+	// No shift to end is answered as before.
+	const Reply none = authedDelete("/api/v1/recordings/timeshift");
+	CHECK(none.code == 404);
+	CHECK(none.body.find("/errors/no-timeshift") != std::string::npos);
+
+	const Reply start = authedPost("/api/v1/recordings/timeshift", "");
+	CHECK(start.code == 409);
+	CHECK(start.body.find("/errors/plugin-running") != std::string::npos);
+
+	// A shift already kept is answered as before; ending it is refused.
+	coreapi::RecordingInfo shift;
+	shift.id = 7;
+	shift.channel_id = kChannel;
+	shift.timeshift = true;
+	recordings.recordings.push_back(shift);
+	const Reply second = authedPost("/api/v1/recordings/timeshift", "");
+	CHECK(second.code == 409);
+	CHECK(second.body.find("timeshift-running") != std::string::npos);
+	const Reply stop = authedDelete("/api/v1/recordings/timeshift");
+	CHECK(stop.code == 409);
+	CHECK(stop.body.find("/errors/plugin-running") != std::string::npos);
+	CHECK(box.events.sent.empty());
+
+	plugins.running = false;
+	CHECK(authedDelete("/api/v1/recordings/timeshift").code == 202);
+	recordings.recordings.clear();
+	CHECK(authedPost("/api/v1/recordings/timeshift", "").code == 202);
+	CHECK(box.events.sent.size() == 2u);
+}
+
+TEST_CASE("volume, mute and a message are still queued while a plugin runs", "[write]")
+{
+	ShippedRoutes shipped;
+	BoxFixture box;
+	box.channels.mode = NeutrinoModes::mode_tv;
+	FakePluginSource plugins;
+	plugins.running = true;
+	InstalledPluginSource installed_plugins(&plugins);
+
+	CHECK(authedPut("/api/v1/osd/volume", "{\"percent\":40}").code == 202);
+	CHECK(authedPut("/api/v1/osd/mute", "{\"on\":true}").code == 202);
+	CHECK(authedPost("/api/v1/osd/message", "{\"text\":\"hallo\"}").code == 202);
+	CHECK(box.events.sent.size() == 3u);
+}

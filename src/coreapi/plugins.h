@@ -51,6 +51,13 @@ Result<void> start(const std::string &name);
    is there to say so. */
 bool running();
 
+/* Conflict with plugin-running while one runs. A plugin holds the loop, and with it the
+   screen, until it returns: a command for the picture or the power posted meanwhile
+   would wait behind it and arrive later unasked, or go through under a plugin that hands
+   the loop's messages on. Neither is what the caller was told, so such commands ask this
+   first and are refused while one runs. */
+Result<void> screenFree();
+
 /* Writes whether the box keeps this plugin out of its own menus.
 
    The flag lives in the plugin's own configuration file and nowhere else, so
