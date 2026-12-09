@@ -521,6 +521,7 @@ constexpr Descriptor kElements[] =
 		.field(COREAPI_ELEMENT_FIELD(personalize, SNeutrinoSettings::P_UMENU_PLUGIN_TYPE_LUA)),
 	boolRow("personalize_usermenu_plugin_type_python")
 		.section("misc")
+		.group(&kMiscPluginTypes)
 		.label("mainmenu.plugins_python")
 		.defaultValue(1)
 		.field(COREAPI_ELEMENT_FIELD(personalize, SNeutrinoSettings::P_UMENU_PLUGIN_TYPE_PYTHON)),
