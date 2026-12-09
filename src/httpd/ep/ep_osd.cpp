@@ -524,6 +524,7 @@ const Endpoint kOsdEndpoints[] = {
 	  "byte, which is why it is bounded to 0 to 100 both here and once more before "
 	  "it is applied. Changing the volume does not turn mute off, so a muted box "
 	  "stays muted at the new level until `PUT /api/v1/osd/mute` is sent.\n\n"
+	  "**While a plugin runs:** the box may carry this out only once the plugin it started waits for a key or has ended.\n\n"
 	  "**Related:** `GET /api/v1/osd/volume`, `PUT /api/v1/osd/mute`.",
 	  HTTPD_PARAMS(kVolumeParams), NULL, &setVolume, false,
 	  Answers202, HTTPD_NO_REFUSALS },
@@ -533,6 +534,7 @@ const Endpoint kOsdEndpoints[] = {
 	  "sound back on restores the level it had before. `202` means the box has "
 	  "queued the change: watch for the `mute` event on `GET /api/v1/events`, or "
 	  "read `GET /api/v1/osd/volume` again.\n\n"
+	  "**While a plugin runs:** the box may carry this out only once the plugin it started waits for a key or has ended.\n\n"
 	  "**Related:** `GET /api/v1/osd/volume`.",
 	  HTTPD_PARAMS(kMuteParams), NULL, &setMuted, false,
 	  Answers202, HTTPD_NO_REFUSALS },
@@ -548,7 +550,9 @@ const Endpoint kOsdEndpoints[] = {
 	  "in either of those the message is silently dropped and never appears.\n\n"
 	  "**Refusals:**\n"
 	  "- `409 message-on-screen`: a message sent here is still on the screen; send "
-	  "the next one once it is gone.",
+	  "the next one once it is gone.\n\n"
+	  "**While a plugin runs:** the box may show it only once the plugin it started waits for a key or has "
+	  "ended.",
 	  HTTPD_PARAMS(kMessageParams), NULL, &showMessage, false,
 	  Answers202, HTTPD_REFUSALS(kMessageRefusals) },
 	{ Method::Get, "/api/v1/osd/remote", AuthLevel::Read,
@@ -564,6 +568,7 @@ const Endpoint kOsdEndpoints[] = {
 	  "box has queued the change: read `GET /api/v1/osd/remote` to see it take "
 	  "effect. This has no effect on `POST /api/v1/osd/remote/key`, which injects "
 	  "a key directly and does not go through the remote control receiver.\n\n"
+	  "**While a plugin runs:** the box may carry this out only once the plugin it started waits for a key or has ended.\n\n"
 	  "**Related:** `GET /api/v1/osd/remote`, `POST /api/v1/osd/remote/key`.",
 	  HTTPD_PARAMS(kRemoteParams), NULL, &setRemote, false,
 	  Answers202, HTTPD_NO_REFUSALS },
@@ -656,11 +661,14 @@ const ToolFlag kOsdTools[] = {
 	HTTPD_TOOL_AS(Method::Get, "/api/v1/osd/volume", "get_volume",
 		"How loud the box is, in percent, and whether the sound is off."),
 	HTTPD_TOOL_AS(Method::Put, "/api/v1/osd/volume", "set_volume",
-		"Sets the volume, in percent."),
+		"Sets the volume, in percent. While a plugin the box started runs, the box may set it only once the "
+		"plugin waits for a key or has ended."),
 	HTTPD_TOOL_AS(Method::Put, "/api/v1/osd/mute", "set_mute",
-		"Turns the sound off (on true) or back on (on false)."),
+		"Turns the sound off (on true) or back on (on false). While a plugin the box started runs, the box may "
+		"do it only once the plugin waits for a key or has ended."),
 	HTTPD_TOOL_AS(Method::Post, "/api/v1/osd/message", "show_message",
-		"Shows a message on the television: kind hint goes away by itself, box waits to be dismissed."),
+		"Shows a message on the television: kind hint goes away by itself, box waits to be dismissed. While a "
+		"plugin the box started runs, it may appear only once the plugin waits for a key or has ended."),
 };
 
 } // namespace

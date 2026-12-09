@@ -538,6 +538,8 @@ const Endpoint kSystemEndpoints[] = {
 	  "**Refusals:**\n"
 	  "- `409 plugin-running`: going to standby while a plugin the box started is still running; waking "
 	  "is not refused. Ask the user to close the plugin if it is on the screen, then try again.\n\n"
+	  "**While a plugin runs:** waking may happen only once the plugin the box started waits for a key or has "
+	  "ended.\n\n"
 	  "**Related:** `GET /api/v1/system/standby`, `POST /api/v1/zap`, `POST /api/v1/mode`.",
 	  HTTPD_PARAMS(kStandbyParams), NULL, &standby, false,
 	  Answers202, HTTPD_REFUSALS(kStandbyRefusals) },
@@ -603,7 +605,9 @@ const ToolFlag kSystemTools[] = {
 	HTTPD_TOOL_AS(Method::Get, "/api/v1/system/standby", "standby_state",
 		"Whether the box is in standby."),
 	HTTPD_TOOL_AS(Method::Post, "/api/v1/system/standby", "set_standby",
-		"Puts the box into standby (on true) or wakes it (on false). cec false leaves the television's power as it is for this change."),
+		"Puts the box into standby (on true) or wakes it (on false). cec false leaves the television's power as it is for this change. "
+		"While a plugin the box started runs, going to standby refuses with plugin-running, and waking may "
+		"happen only once the plugin waits for a key or has ended."),
 };
 
 } // namespace

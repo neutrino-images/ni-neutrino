@@ -840,6 +840,7 @@ const Endpoint kRecordingEndpoints[] = {
 	  "- `404 no-such-recording`: the box is recording nothing under that id; this "
 	  "also covers asking twice, since the id does not come back once the recording "
 	  "has ended.\n\n"
+	  "**While a plugin runs:** the box may end the recording only once the plugin it started waits for a key or has ended.\n\n"
 	  "**Related:** `GET /api/v1/recordings`, `DELETE /api/v1/recordings/timeshift`.",
 	  HTTPD_PARAMS(kOneParams), NULL, &stopRecording, false,
 	  Answers202, HTTPD_REFUSALS(kStopRecordingRefusals) },
@@ -975,7 +976,8 @@ const ToolFlag kRecordingTools[] = {
 	HTTPD_TOOL_AS(Method::Delete, "/api/v1/recordings/timeshift", "timeshift_stop",
 		"Ends the time shift the box keeps of the channel it is showing."),
 	HTTPD_TOOL_AS(Method::Delete, "/api/v1/recordings/{id}", "stop_recording",
-		"Ends one recording that is running, by the id list_recordings gives it."),
+		"Ends one recording that is running, by the id list_recordings gives it. While a plugin the box started "
+		"runs, the box may end it only once the plugin waits for a key or has ended."),
 	HTTPD_TOOL_AS(Method::Get, "/api/v1/recordings/archive", "list_archive",
 		"Finished recordings in the media library, the directories the box's movie browser looks in, "
 		"newest first, 15 to a page: id, title, channel, start, length, size and the source directory. "

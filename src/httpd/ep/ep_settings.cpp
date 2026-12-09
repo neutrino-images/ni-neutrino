@@ -1624,6 +1624,8 @@ const Endpoint kSettingsEndpoints[] = {
 	  "them that cannot be stored is answered under its own key and refuses the setting that "
 	  "implied it.\n"
 	  "\n"
+	  "**While a plugin runs:** the box takes the values over and saves them only once the plugin it started "
+	  "waits for a key or has ended.\n\n"
 	  "**Related:** `GET /api/v1/settings/schema`, `GET /api/v1/settings/{section}`, "
 	  "`POST /api/v1/settings/secret/clear`.",
 	  /* The 200 case is exactly the section's own GET shape; the 207 case answers a
@@ -1649,17 +1651,16 @@ const ToolFlag kSettingsTools[] = {
 		"What every setting of one section is set to now, as key and value text. Credentials always read as empty. "
 		"The sections are in the index settings_schema answers."),
 	HTTPD_TOOL_AS(Method::Patch, "/api/v1/settings/{section}", "write_settings",
-		"Changes settings of one section the owner allowed AI clients to change (the index of settings_schema "
-		"says which): settings is a JSON object of "
-		"key and new value as text, keys from settings_schema of that section. Refused: sections not allowed, "
-		"credentials, settings marked path, locked or not available, and settings whose conditions do not hold; "
-		"that refusal names the settings it depends on, which may belong to another section: change those "
-		"first in their own call, then this one. Settings marked pair: a start channel is written by its id "
-		"alone and the box fills its name; the weather city and location go together. A list is one text with "
-		"a line to each entry, records the same with a tab between members. Success means stored; a few, such "
-		"as services, are put in force afterwards and may still fail there, which a later answer to this "
-		"connection may note. If some keys are refused the others "
-		"still land and the error lists both. Tell the user what will change before calling this."),
+		"Changes settings of one section the owner allowed AI clients to change: settings is a JSON object of "
+		"key and new value as text, keys from settings_schema of that "
+		"section. Refused: sections not allowed, credentials, settings marked path, locked or not available, and "
+		"settings whose conditions do not hold; that refusal names the settings it depends on, which may belong to "
+		"another section: change those first in their own call, then this one. Settings marked pair: a start channel "
+		"is written by its id alone and the box fills its name; the weather city and location go together. A list is "
+		"one text with a line to each entry, records the same with a tab between members. Success means stored; they are "
+		"put in force afterwards, under a plugin the box started only once that waits for a key or has ended, and "
+		"a few, such as services, may still fail there, which a later answer may note. If some keys are refused the "
+		"others still land and the error lists both. Tell the user what will change before calling this."),
 };
 
 } // namespace
