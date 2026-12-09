@@ -216,7 +216,7 @@ constexpr EnumValue kCecMode[] =
 	option(VIDEO_HDMI_CEC_MODE_RECORDER).label("videomenu.hdmi_cec_mode_recorder")
 };
 
-// The numbers are the ones of VIDEO_HDMI_CEC_VOL in src/driver/hdmi_cec.h, the
+// The numbers are the ones of VIDEO_HDMI_CEC_VOL, the
 // same in every hardware library that names them; not every library does.
 constexpr EnumValue kCecVolume[] =
 {
