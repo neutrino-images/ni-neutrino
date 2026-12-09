@@ -41,6 +41,7 @@
 #include <cstdlib>
 #include <memory>
 #include <string>
+#include <strings.h>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -760,4 +761,108 @@ TEST_CASE("a pipe named as a channel's logo is answered without waiting for a wr
 	CHECK(parsed(r.body)["type"].asString() == "/errors/no-such-logo");
 	// nobody was waiting on the pipe, and the route kept no descriptor on it
 	CHECK(reader_found.load() == 0);
+}
+
+namespace
+{
+// How many headers of that name the answer carries, the name in any case.
+size_t headersNamed(const testhttp::Reply &r, const char *name)
+{
+	size_t n = 0;
+	for (size_t i = 0; i < r.headers.size(); ++i)
+	{
+		if (strcasecmp(r.headers[i].first.c_str(), name) == 0)
+			++n;
+	}
+	return n;
+}
+
+const char kSandbox[] = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+
+// Both lines of the policy once each, with their values written out, so that a
+// changed policy shows here.
+void checkSandboxed(const testhttp::Reply &r)
+{
+	CHECK(headersNamed(r, "Content-Security-Policy") == 1);
+	CHECK(r.header("Content-Security-Policy") == kSandbox);
+	CHECK(headersNamed(r, "X-Content-Type-Options") == 1);
+	CHECK(r.header("X-Content-Type-Options") == "nosniff");
+}
+} // namespace
+
+TEST_CASE("a channel's picture goes out under a policy that lets it run nothing", "[logos]")
+{
+	Fixture fx;
+	Serving serving;
+	REQUIRE(serving.port > 0);
+
+	struct Picture
+	{
+		const char *name;
+		std::string bytes;
+	};
+	/* a drawing, which a browser opens as a document and whose script it
+	   would run; a picture that is no document; and a picture under a name
+	   whose ending the type table does not know */
+	const Picture files[] = {
+		{ "logo.svg", "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>" },
+		{ "logo.png", pngBytes() },
+		{ "logo.tif", pngBytes() },
+	};
+	for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); ++i)
+	{
+		INFO(files[i].name);
+		serving.wired.logos.put(1, fx.write(files[i].name, files[i].bytes));
+
+		const testhttp::Reply r =
+			testhttp::request(serving.port, "GET", "/api/v1/channels/1/logo");
+		REQUIRE(r.transport_ok);
+		REQUIRE(r.code == 200);
+		checkSandboxed(r);
+	}
+
+	// a part of the file and a HEAD carry the same lines as the whole file
+	serving.wired.logos.put(1, fx.write("part.svg", files[0].bytes));
+	std::vector<std::pair<std::string, std::string> > range;
+	range.push_back(std::make_pair(std::string("Range"), std::string("bytes=0-9")));
+	const testhttp::Reply part =
+		testhttp::request(serving.port, "GET", "/api/v1/channels/1/logo", range);
+	REQUIRE(part.transport_ok);
+	REQUIRE(part.code == 206);
+	checkSandboxed(part);
+
+	const testhttp::Reply head =
+		testhttp::request(serving.port, "HEAD", "/api/v1/channels/1/logo");
+	REQUIRE(head.transport_ok);
+	REQUIRE(head.code == 200);
+	checkSandboxed(head);
+}
+
+TEST_CASE("an answer of the logo route that carries no file states no policy", "[logos]")
+{
+	Fixture fx;
+	Serving serving;
+	REQUIRE(serving.port > 0);
+
+	// a file that begins as no picture
+	serving.wired.logos.put(1, fx.write("logo.gif", "no picture at all"));
+	const testhttp::Reply refused =
+		testhttp::request(serving.port, "GET", "/api/v1/channels/1/logo");
+	REQUIRE(refused.code == 404);
+	CHECK(parsed(refused.body)["type"].asString() == "/errors/no-such-logo");
+	CHECK(headersNamed(refused, "Content-Security-Policy") == 0);
+
+	// a channel without one
+	const testhttp::Reply none =
+		testhttp::request(serving.port, "GET", "/api/v1/channels/2/logo");
+	REQUIRE(none.code == 404);
+	CHECK(headersNamed(none, "Content-Security-Policy") == 0);
+
+	// a server set to hand none out
+	NoLogos off;
+	const testhttp::Reply offered =
+		testhttp::request(serving.port, "GET", "/api/v1/channels/1/logo");
+	REQUIRE(offered.code == 404);
+	CHECK(parsed(offered.body)["type"].asString() == "/errors/logos-not-offered");
+	CHECK(headersNamed(offered, "Content-Security-Policy") == 0);
 }
