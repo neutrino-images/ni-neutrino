@@ -2379,8 +2379,19 @@ void CControlAPI::ReloadPluginsCGI(CyhookHandler *hh)
 	hh->SendOk();
 }
 
+/* What a bouquet command answers while the box edits or reloads its bouquets:
+   the command changes nothing then (coreapi::editgate). */
+static const char kBouquetsEdited[] = "the box is editing or reloading its bouquets";
+
 void CControlAPI::ReloadChannelsCGI(CyhookHandler *hh)
 {
+	coreapi::channels::BouquetWrite write;
+	if (!write.admitted())
+	{
+		hh->SendError(kBouquetsEdited);
+		return;
+	}
+	coreapi::channels::BouquetWrite::markSent();
 	if(hh->ParamList["hardreload"].empty())
 		CServiceManager::getInstance()->SaveServices(true, true);
 	if (g_bouquetManager)
@@ -3463,8 +3474,15 @@ void CControlAPI::doNewTimer(CyhookHandler *hh)
 //-------------------------------------------------------------------------
 void CControlAPI::setBouquetCGI(CyhookHandler *hh)
 {
+	coreapi::channels::BouquetWrite write;
+	if (!write.admitted())
+	{
+		hh->SendError(kBouquetsEdited);
+		return;
+	}
 	if (!hh->ParamList["selected"].empty()) {
 		int selected = atoi(hh->ParamList["selected"].c_str());
+		coreapi::channels::BouquetWrite::markSent();
 		if(hh->ParamList["action"].compare("hide") == 0)
 			NeutrinoAPI->Zapit->setBouquetHidden(selected - 1,true);
 		else if(hh->ParamList["action"].compare("show") == 0)
@@ -3484,6 +3502,13 @@ void CControlAPI::saveBouquetCGI(CyhookHandler *hh)
 	/* The answer stays "ok" whatever became of the files, as this layer's
 	   answers are held byte for byte to what it always gave; the failure is
 	   only logged. */
+	coreapi::channels::BouquetWrite write;
+	if (!write.admitted())
+	{
+		hh->SendError(kBouquetsEdited);
+		return;
+	}
+	coreapi::channels::BouquetWrite::markSent();
 	if (!NeutrinoAPI->Zapit->saveBouquets())
 		printf("[controlapi] saving the bouquet files failed\n");
 	NeutrinoAPI->UpdateBouquets();
@@ -3492,11 +3517,18 @@ void CControlAPI::saveBouquetCGI(CyhookHandler *hh)
 //-------------------------------------------------------------------------
 void CControlAPI::moveBouquetCGI(CyhookHandler *hh)
 {
+	coreapi::channels::BouquetWrite write;
+	if (!write.admitted())
+	{
+		hh->SendError(kBouquetsEdited);
+		return;
+	}
 	if (!hh->ParamList["selected"].empty() && (
 				hh->ParamList["action"] == "up" ||
 				hh->ParamList["action"] == "down"))
 	{
 		int selected = atoi(hh->ParamList["selected"].c_str());
+		coreapi::channels::BouquetWrite::markSent();
 		if (hh->ParamList["action"] == "up") {
 			NeutrinoAPI->Zapit->moveBouquet(selected - 1, (selected - 1) - 1);
 			selected--;
@@ -3512,8 +3544,15 @@ void CControlAPI::moveBouquetCGI(CyhookHandler *hh)
 //-------------------------------------------------------------------------
 void CControlAPI::deleteBouquetCGI(CyhookHandler *hh)
 {
+	coreapi::channels::BouquetWrite write;
+	if (!write.admitted())
+	{
+		hh->SendError(kBouquetsEdited);
+		return;
+	}
 	if (!hh->ParamList["selected"].empty()) {
 		int selected = atoi(hh->ParamList["selected"].c_str());
+		coreapi::channels::BouquetWrite::markSent();
 		NeutrinoAPI->Zapit->deleteBouquet(selected - 1);
 		hh->SendOk();
 	}
@@ -3523,11 +3562,18 @@ void CControlAPI::deleteBouquetCGI(CyhookHandler *hh)
 //-------------------------------------------------------------------------
 void CControlAPI::addBouquetCGI(CyhookHandler *hh)
 {
+	coreapi::channels::BouquetWrite write;
+	if (!write.admitted())
+	{
+		hh->SendError(kBouquetsEdited);
+		return;
+	}
 	if (!hh->ParamList["name"].empty())
 	{
 		std::string tmp = hh->ParamList["name"];
 		if (NeutrinoAPI->Zapit->existsBouquet(tmp.c_str()) == -1)
 		{
+			coreapi::channels::BouquetWrite::markSent();
 			NeutrinoAPI->Zapit->addBouquet(tmp.c_str());
 			hh->SendOk();
 		}
@@ -3538,12 +3584,19 @@ void CControlAPI::addBouquetCGI(CyhookHandler *hh)
 //-------------------------------------------------------------------------
 void CControlAPI::renameBouquetCGI(CyhookHandler *hh)
 {
+	coreapi::channels::BouquetWrite write;
+	if (!write.admitted())
+	{
+		hh->SendError(kBouquetsEdited);
+		return;
+	}
 	if (!hh->ParamList["selected"].empty())
 	{
 		if (!hh->ParamList["nameto"].empty())
 		{
 			if (NeutrinoAPI->Zapit->existsBouquet((hh->ParamList["nameto"]).c_str()) == -1)
 			{
+				coreapi::channels::BouquetWrite::markSent();
 				NeutrinoAPI->Zapit->renameBouquet(atoi(hh->ParamList["selected"].c_str()) - 1, hh->ParamList["nameto"].c_str());
 				hh->SendOk();
 				return;
@@ -3555,9 +3608,16 @@ void CControlAPI::renameBouquetCGI(CyhookHandler *hh)
 //-------------------------------------------------------------------------
 void CControlAPI::changeBouquetCGI(CyhookHandler *hh)
 {
+	coreapi::channels::BouquetWrite write;
+	if (!write.admitted())
+	{
+		hh->SendError(kBouquetsEdited);
+		return;
+	}
 	if (!(hh->ParamList["selected"].empty()))
 	{
 		int selected = atoi(hh->ParamList["selected"].c_str());
+		coreapi::channels::BouquetWrite::markSent();
 		CZapitClient::BouquetChannelList BChannelList;
 		NeutrinoAPI->Zapit->getBouquetChannels(selected - 1, BChannelList, CZapitClient::MODE_CURRENT, true);
 		CZapitClient::BouquetChannelList::iterator channels = BChannelList.begin();
