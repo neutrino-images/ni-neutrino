@@ -126,6 +126,7 @@ struct FakeChannelSource : public coreapi::ChannelSource
 		  on_await(NULL),
 		  on_members(NULL),
 		  on_reload(NULL),
+		  rebuilding(false),
 		  writes_dropped(false),
 		  rename_cuts_name(false),
 		  rename_lands_beside(false),
@@ -332,6 +333,8 @@ struct FakeChannelSource : public coreapi::ChannelSource
 	void (*on_members)();
 	// Called at every reading of the channel lists, for the same.
 	void (*on_reload)();
+	// Whether the box is rebuilding its lists, which only the name lookup answers.
+	bool rebuilding;
 
 	/* The box takes the change and makes none of it. Every write answers ok
 	   and the list stands still, which is what a command written to a socket
@@ -374,6 +377,9 @@ struct FakeChannelSource : public coreapi::ChannelSource
 	{
 		if (bouquets_status != coreapi::Status::Ok)
 			return bouquets_status;
+		// as the real source answers while the box rebuilds its lists
+		if (rebuilding)
+			return coreapi::Status::Internal;
 		for (size_t i = 0; i < bouquets.size(); i++)
 		{
 			if (bouquets[i].name != name)

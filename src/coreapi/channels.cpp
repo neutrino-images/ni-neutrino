@@ -356,8 +356,12 @@ namespace
    once could each pass a check the other then makes untrue, and a change found by
    position could land on another bouquet once a second change had moved them. A
    reading of the channel lists holds it as well: it changes the bouquets under such a
-   check as much as a write does. Never held by the box's own threads. Reentrant, so
-   that a caller holding it may have a change made on the same thread. */
+   check as much as a write does. The box's own rebuilds of its lists, a reload of the
+   services or of the bouquet files from its loop or a screen and a scan, never take it:
+   they mark the list as being rebuilt, and the name lookup every change starts with
+   refuses while the mark is set. A rebuild that starts between a check and its write is
+   not covered. Never held by the box's own threads. Reentrant, so that a caller holding
+   it may have a change made on the same thread. */
 OpenThreads::ReentrantMutex &bouquetsLock()
 {
 	static OpenThreads::ReentrantMutex lock;

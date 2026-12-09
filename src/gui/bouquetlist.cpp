@@ -392,11 +392,14 @@ int CBouquetList::doMenu()
 			}
 			else
 			{
+				// From the channels gone to the bouquets gone, the list is half built.
+				CBouquetManager::Rebuild rebuild(g_bouquetManager);
 				CServiceManager::getInstance()->RemovePosition(Bouquets[selected]->satellitePosition);
 				g_bouquetManager->loadBouquets();
 				g_bouquetManager->deletePosition(Bouquets[selected]->satellitePosition);
 				// The bouquets deleted give no counts back; the reload before made the rest live.
 				g_bouquetManager->recountLocks();
+				rebuild.end();
 				CNeutrinoApp::getInstance()->MarkChannelsChanged();
 				CNeutrinoApp::getInstance()->MarkBouquetsChanged();
 				CNeutrinoApp::getInstance()->MarkChannelsInit();
