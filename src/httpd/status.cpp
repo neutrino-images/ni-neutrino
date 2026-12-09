@@ -24,6 +24,7 @@
 #include "json.h"
 
 #include "coreapi/base/errors.h"
+#include "coreapi/base/picturepolicy.h"
 
 namespace httpd
 {
@@ -235,6 +236,15 @@ void addIfAbsent(Response &r, const char *name, const char *value)
 		r.headers.push_back(std::make_pair(std::string(name), std::string(value)));
 }
 
+void setHeader(Response &r, const char *name, const char *value)
+{
+	std::string *held = headerNamed(r, name);
+	if (held != NULL)
+		*held = value;
+	else
+		r.headers.push_back(std::make_pair(std::string(name), std::string(value)));
+}
+
 // Whether a list of field names already names this one, so that a second
 // answer built out of a first does not say it twice.
 bool listNames(const std::string &list, const char *name)
@@ -265,6 +275,12 @@ bool listNames(const std::string &list, const char *name)
 void addNoSniff(Response &r)
 {
 	addIfAbsent(r, "X-Content-Type-Options", "nosniff");
+}
+
+void sandboxPicture(Response &r)
+{
+	setHeader(r, "Content-Security-Policy", coreapi::picturepolicy::kPolicy);
+	setHeader(r, "X-Content-Type-Options", "nosniff");
 }
 
 void addPageHeaders(Response &r)
