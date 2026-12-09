@@ -387,6 +387,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasef
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-list-reader-threads.sh scan/block.awk \
 	scan/check-bedit-leave.sh \
 	scan/check-wire-arms-top-level.sh \
 	scan/check-script-menu-params.sh \
@@ -595,6 +596,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-list-reader-threads \
 	scan-bedit-leave \
 	scan-wire-arms-top-level \
 	scan-script-menu-params \
@@ -798,6 +800,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-list-reader-threads:
+	@$(SHELL) $(srcdir)/scan/check-list-reader-threads.sh $(top_srcdir)
 
 scan-bedit-leave:
 	@$(SHELL) $(srcdir)/scan/check-bedit-leave.sh $(top_srcdir)
