@@ -778,7 +778,7 @@ int CScanSetup::showScanMenu()
 		// The setting decides what goes into the files, so a setting that was
 		// taken while the files were not rewritten is a setting that did not
 		// take.
-		if (!g_Zapit->saveBouquets())
+		if (!CNeutrinoApp::getInstance()->saveBouquetsWhenFree())
 		{
 			DisplayErrorMessage(g_Locale->getText(LOCALE_BOUQUETEDITOR_SAVEFAILED));
 			printf("[scan_setup] saving the bouquet files failed\n");

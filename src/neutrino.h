@@ -43,7 +43,10 @@
 #include <OpenThreads/Mutex>
 #include <atomic>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include <coreapi/base/editgate.h>
 
 #define ANNOUNCETIME (1 * 60)
 
@@ -122,6 +125,22 @@ private:
 	bool                            plugins_reload_pending;
 	// A shift asked for over the wire while a screen was open.
 	bool                            timeshift_pending;
+	/* The hold of the channel list and the bouquet list on the gate between
+	   the box's bouquet edits and the interfaces (coreapi::editgate): taken by
+	   their menus before those read what they change, given back at the top
+	   of the main loop, where no list is open any more, after what they marked
+	   is saved there. */
+	coreapi::editgate::BoxEdit      list_edits;
+	// channelsInit found the gate held and could not create the favourites.
+	bool                            favorites_missing;
+	/* Holds kept until the channel daemon confirms, each with what is said
+	   once it has, whose thread could not be started yet (startBoxSettles). */
+	std::vector<std::pair<coreapi::editgate::BoxEdit *, unsigned> > unstarted_settles;
+	bool saveMarkedListEdits();
+	bool createFavoritesBouquet();
+	void settleBoxEdit(coreapi::editgate::BoxEdit *edit, unsigned after = 0);
+	void startBoxSettles();
+	void finishBoxEdits();
 	bool				deferred_deepstandby;
 	uint32_t			deferred_recheck_timer;
 	bool				webchannels_boot_check_done;
@@ -204,8 +223,6 @@ public:
 	static CNeutrinoApp* getInstance();
 
 	void channelsInit(bool bOnly = false);
-	// The favourites bouquet, created where it is missing.
-	void ensureFavoritesBouquet();
 	/* The selected channel of the GUI's channel list, copied under the
 	   channel lock for a thread beside the main loop: the lists are swapped
 	   and the channels freed under that lock. False while there is no list
@@ -281,6 +298,28 @@ public:
 	void MakeSectionsdConfig(CSectionsdClient::epg_config& config);
 	void reloadSetup();
 	void carryWaitingSettings();
+	/* Takes the gate between the box's bouquet edits and the interfaces for a
+	   screen about to change bouquets in place: once, without waiting. Where
+	   a writer over the network holds it, or the channel daemon reloads the
+	   lists, a short notice says so without handling any message, and the
+	   answer is false: the screen then reads and changes nothing. */
+	bool takeBouquetEdit(coreapi::editgate::BoxEdit &edit);
+	// The hold of the channel list and the bouquet list, taken first by their menus.
+	bool beginListEdit();
+	// The favourites bouquet, created where it is missing, under the gate.
+	void ensureFavoritesBouquet();
+	/* What a hold kept until the channel daemon confirms says once it has: to
+	   readers over the network that the bouquets changed, and to the screens
+	   that they rebuild their lists, for a discard that read the files back. */
+	enum { SETTLED_PUBLISH = 1, SETTLED_REBUILD = 2 };
+	/* A box hold whose save or discard the channel daemon did not confirm: kept,
+	   on another object, until it does (settleBoxEdit), the screen going on;
+	   after is what is said then. */
+	void keepUntilSettled(coreapi::editgate::BoxEdit &hold, unsigned after);
+	/* A save of the bouquets from a screen outside the editors, under the gate
+	   and held until the channel daemon has confirmed it. False where the
+	   files were not written. */
+	bool saveBouquetsWhenFree();
 	int GetChannelMode(void) {
 		return lastChannelMode;
 	};

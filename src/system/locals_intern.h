@@ -261,6 +261,7 @@ const char * locale_real_names[] =
 	"bouqueteditor.move",
 	"bouqueteditor.move_to",
 	"bouqueteditor.name",
+	"bouqueteditor.network_busy",
 	"bouqueteditor.newbouquetname",
 	"bouqueteditor.rename",
 	"bouqueteditor.return",

@@ -212,6 +212,11 @@ Result<void> setBouquetChannels(const std::string &name, const ChannelIdList &id
    everything no other bouquet holds emptied and refilling. */
 Result<void> announceBouquetsChanged();
 
+/* The same announcement without the wait, for a caller that has seen the box through
+   with its commands already or sent it none: a list written straight through the bouquet
+   manager, or a hold whose wait for the daemon was answered on a thread of its own. */
+void publishBouquetsChanged();
+
 namespace internal
 {
 // Whether the lock every bouquet change runs under is held right now, asked from a
