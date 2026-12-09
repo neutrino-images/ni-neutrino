@@ -42,6 +42,7 @@ AM_CPPFLAGS = \
 	-DCOREAPI_PHASE_SEAMS_FILE='"$(srcdir)/scan/apply-phase-seams.txt"' \
 	-DNI_WEB_OLD_CONF='"$(top_srcdir)/src/httpd/nhttpd.conf.in"' \
 	-DNI_WEB_PAGE_DIR='"$(top_srcdir)/data/ni-web"' \
+	-DCOREAPI_LANGUAGE_TABLE='"$(top_srcdir)/data/iso-codes/iso-639.tab"' \
 	-DNI_WEB_OPENAPI_DUMP='"$(abs_builddir)/openapi.json"' \
 	@MHD_CFLAGS@ \
 	@HWLIB_CFLAGS@

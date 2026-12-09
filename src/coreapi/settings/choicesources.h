@@ -42,6 +42,11 @@ bool installedLocales(std::vector<SettingChoice> &out);
 bool languageNames(std::vector<SettingChoice> &out);
 bool languagesFrom(const std::string &table, std::vector<SettingChoice> &out);
 
+/* The table languageNames reads, for a case: the box's own lies where the image
+   installs it, which the machine running the tests need not have. Empty gives the
+   box's own back. */
+void useLanguageTable(const std::string &table);
+
 /* The panels of the display's configuration file, each as its index with its name as the
    label. False while the file has not been read. */
 bool glcdConfigs(std::vector<SettingChoice> &out);

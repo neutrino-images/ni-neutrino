@@ -104,9 +104,21 @@ bool localesIn(const std::vector<std::string> &dirs, std::vector<SettingChoice> 
 	return true;
 }
 
+namespace
+{
+// Empty: the box's own table.
+std::string g_language_table;
+}
+
+void useLanguageTable(const std::string &table)
+{
+	g_language_table = table;
+}
+
 bool languageNames(std::vector<SettingChoice> &out)
 {
-	return languagesFrom(DATADIR "/iso-codes/iso-639.tab", out);
+	return languagesFrom(g_language_table.empty() ? std::string(DATADIR "/iso-codes/iso-639.tab")
+	                                              : g_language_table, out);
 }
 
 /* The table's lines are three codes and then the name, which may hold blanks; a line
