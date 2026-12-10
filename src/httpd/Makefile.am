@@ -72,7 +72,6 @@ COMPAT_SOURCES = \
 	compat/hook.cpp \
 	compat/hookout.cpp \
 	compat/legacybridge.cpp \
-	compat/legacyconfig.cpp \
 	compat/levels.cpp \
 	compat/mount.cpp \
 	compat/neutrinoapi.cpp \
@@ -259,7 +258,6 @@ noinst_HEADERS = \
 	compat/hook.h \
 	compat/hookout.h \
 	compat/legacybridge.h \
-	compat/legacyconfig.h \
 	compat/levels.h \
 	compat/mount.h \
 	compat/neutrinoapi.h \

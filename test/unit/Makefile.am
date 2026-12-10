@@ -240,7 +240,6 @@ coreapi_tests_SOURCES = \
 	httpd/compat/test_compat_serializer.cpp \
 	httpd/compat/test_compat_query.cpp \
 	httpd/compat/test_compat_hook.cpp \
-	httpd/compat/test_compat_legacyconfig.cpp \
 	httpd/compat/test_compat_mount.cpp \
 	httpd/compat/test_compat_levels.cpp \
 	httpd/compat/test_compat_usage.cpp \

@@ -5,10 +5,7 @@
 #include "httpd/compat/legacybridge.h"
 
 #include "httpd/compat/controlapi.h"
-#include "httpd/compat/legacyconfig.h"
 #include "httpd/compat/neutrinoapi.h"
-
-#include <global.h>
 
 namespace httpd
 {
@@ -25,23 +22,8 @@ void realDispatch(CyhookHandler &hh)
 	static CNeutrinoAPI neutrinoAPI;
 	static CControlAPI api(&neutrinoAPI);
 
-	// CControlAPI::init() (compat/controlapi.cpp) reads
-	// WebserverConfigList["WebsiteMain.override_directory"] and
-	// ["WebsiteMain.directory"] on the one call that still finds
-	// PLUGIN_DIRS[0] empty, and hh here is a fresh CyhookHandler that never
-	// carried either key before now. Read once and kept, not once per
-	// request, for the same reason init() itself only does its own
-	// computation once: the file answers the same way for the life of the
-	// program. NI_WEB_OLD_SETTINGS_FILE is the removed server's own
-	// configuration file, the same one neutrino.cpp reads for the credential
-	// migration. A box upgraded from an older image still has it and is read
-	// out of it, so an owner who moved those directories keeps them; a box
-	// that never had it falls back to the two directories this image installs
-	// rather than to "", which is what legacyconfig.cpp exists to refuse.
-	static const CStringList config = legacyWebsiteMainConfig(NI_WEB_OLD_SETTINGS_FILE);
-
-	hh.WebserverConfigList = config;
-
+	// init() fills in the plugin folders /control/exec runs scripts from,
+	// once; the handlers Execute() dispatches to read them.
 	api.init(&hh);
 	api.Execute(&hh);
 }

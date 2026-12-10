@@ -131,7 +131,6 @@ public:
 	// Input
 	CStringList		UrlData;		// local copy of UrlData (Request)
 	CStringList		HeaderList;		// local copy of HeaderList (Request)
-	CStringList		WebserverConfigList;	// Reference (writable) to ConfigList
 	THttp_Method		Method;			// HTTP Method (requested)
 
 	// The one-argument form is Serializer's; without this the two-argument

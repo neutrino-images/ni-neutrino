@@ -2,52 +2,27 @@
 # realDispatch (compat/legacybridge.cpp) is the one function in this tree that
 # calls CControlAPI::init() and CControlAPI::Execute(), and it cannot be linked
 # into the test binary for the same reason Execute() itself cannot (see the comment
-# in compat/mount.h). So no case here can prove what order these three statements
-# run in, or even that all three are still there.
+# in compat/mount.h). So no case here can prove what order these two statements
+# run in, or even that both are still there.
 #
-# Three orderings are checked, and all three fail silently instead of loudly if
-# they slip:
-#
-#   - config is read from legacyWebsiteMainConfig(NI_WEB_OLD_SETTINGS_FILE).
-#     config used to be checked only by the name it is assigned under, which is
-#     what let its initializer slip from that call to a default-constructed
-#     CStringList with no docroots in it at all: the assignment into hh is still
-#     there, still in front of init(), and both orderings below still hold, so
-#     nothing here said so. Only reading for the call itself tells them apart.
-#     This still cannot prove what the call returns.
-#
-#   - the WebserverConfigList assignment before init(): CControlAPI::init()
-#     reads WebserverConfigList["WebsiteMain.override_directory"] and
-#     ["WebsiteMain.directory"] on the one call that still finds PLUGIN_DIRS[0]
-#     empty. Without the assignment in front of it, hh carries an empty
-#     WebserverConfigList, and init() turns that into
-#     PLUGIN_DIRS[0] = PLUGIN_DIRS[2] = "" - yExecuteScript then searches the root
-#     of the filesystem for whatever name a caller asked for. No case anywhere
-#     would go red.
-#
-#   - init() before Execute(): the table Execute() dispatches through calls
-#     handlers that read PLUGIN_DIRS themselves.
+# Checked here: api.init(&hh) and api.Execute(&hh) both run in realDispatch, and
+# init() first. Execute() dispatches through a table whose handlers read
+# PLUGIN_DIRS, and init() is what fills it in; the other way round, the first
+# /control/exec after a start searches empty folders. Both slip silently.
 #
 # Presence and line order used to be all that was checked here, and neither ever
-# asked whether a line sits inside the one function three of these four belong to.
-# A dead wrapper around any of the three statements satisfies both. This was weaker
-# than check-legacy-mount.sh's own hole in the same round: that file at least
-# confined its two calls to CNeutrinoApp::run's own body.
+# asked whether a line sits inside the one function both belong to. A dead wrapper
+# around either statement satisfies both. This was weaker than
+# check-legacy-mount.sh's own hole in the same round: that file at least confined
+# its two calls to CNeutrinoApp::run's own body.
 #
 # What is checked below instead is a position inside realDispatch's own body,
 # brace-balanced off its signature the same way check-hook.sh isolates
 # CNeutrinoApp::run: nothing may stand between that function's own opening brace
-# and one of the three statements except a bare, always-run block, the positive
-# list check-legacy-bodygate.sh, check-server-credentials.sh and check-hook.sh
-# already hold their own gates to. None of the three is ever meant to sit inside a
-# branch of anything either, not even an if.
-#
-# The docroot read is not folded into that scan, and on purpose: it is the
-# initializer of "static const CStringList config = ...;", not a statement of its
-# own, and C++ scopes a declaration to the one statement controlling it. A
-# "for (...) static const CStringList config = ...;" leaves "config" out of scope
-# at the assignment below, which stops this from compiling rather than from
-# running. So the read keeps the presence and order check it already had.
+# and either statement except a bare, always-run block, the positive list
+# check-legacy-bodygate.sh, check-server-credentials.sh and check-hook.sh
+# already hold their own gates to. Neither is ever meant to sit inside a branch of
+# anything either, not even an if.
 #
 # What none of this can see is a call folded into an operand a boolean
 # short-circuit never evaluates, or a ternary whose condition never takes the arm
@@ -57,9 +32,8 @@
 # rather than a pass per form, because whichever of a comment opener and a quote
 # comes first swallows the other.
 #
-# #if 0 is blanked after them, for the reason blank-if0.awk's own header gives: all
-# three statements can stay exactly where they are and still never reach the
-# binary.
+# #if 0 is blanked after them, for the reason blank-if0.awk's own header gives: both
+# statements can stay exactly where they are and still never reach the binary.
 set -e
 FILE="$1"
 
@@ -67,8 +41,6 @@ HERE=`dirname "$0"`
 BLANK="$HERE/blank-if0.awk"
 [ -r "$BLANK" ] || { echo "check-legacybridge-order.sh: cannot read $BLANK" >&2; exit 1; }
 
-READ="legacyWebsiteMainConfig(NI_WEB_OLD_SETTINGS_FILE)"
-CONFIG="hh.WebserverConfigList = config;"
 INIT="api.init(&hh);"
 EXECUTE="api.Execute(&hh);"
 
@@ -133,8 +105,8 @@ FLAT=$(printf '%s\n' "$BODY" | tr '\n' ' ' | tr -s '[:space:]' ' ')
 # of its first occurrence (0 if it is not there at all), a tab, and what
 # encloses it that is not a bare, always-run block. Empty after the tab, with
 # a nonzero position, is the only reading this accepts. The construct scan is
-# the one check-hook.sh already runs for the same reason: none of the three
-# statements this is used for is meant to sit inside anything at all, so an
+# the one check-hook.sh already runs for the same reason: neither statement
+# this is used for is meant to sit inside anything at all, so an
 # if counts here exactly like a for or a switch does.
 reachable() {
 	flat="$1"; anchor="$2"
@@ -270,23 +242,6 @@ reachable() {
 	'
 }
 
-# The read is not scanned for reachability the same way: see the file header
-# for why a dead wrapper around its own declaration cannot pass here without
-# already failing to compile. Presence and position are still read off the
-# same flattened body, so its ordering against the assignment below compares
-# like against like.
-rpos=$(printf '%s' "$FLAT" | awk -v anchor="$READ" '{ print index($0, anchor) }')
-[ "$rpos" -ne 0 ] || { echo "no $READ reachable in realDispatch in $FILE" >&2; exit 1; }
-
-result=$(reachable "$FLAT" "$CONFIG")
-cpos=$(printf '%s\n' "$result" | cut -f1)
-cbad=$(printf '%s\n' "$result" | cut -f2)
-[ "$cpos" -ne 0 ] || { echo "no $CONFIG reachable in realDispatch in $FILE" >&2; exit 1; }
-[ -z "$cbad" ] || {
-	echo "$CONFIG in realDispatch in $FILE is enclosed by a $cbad the source never enters: init() sees an empty WebserverConfigList" >&2
-	exit 1
-}
-
 result=$(reachable "$FLAT" "$INIT")
 ipos=$(printf '%s\n' "$result" | cut -f1)
 ibad=$(printf '%s\n' "$result" | cut -f2)
@@ -302,16 +257,6 @@ ebad=$(printf '%s\n' "$result" | cut -f2)
 [ "$epos" -ne 0 ] || { echo "no $EXECUTE reachable in realDispatch in $FILE" >&2; exit 1; }
 [ -z "$ebad" ] || {
 	echo "$EXECUTE in realDispatch in $FILE is enclosed by a $ebad the source never enters: /control/ never answers a request" >&2
-	exit 1
-}
-
-[ "$rpos" -le "$cpos" ] || {
-	echo "$READ is reachable after $CONFIG in $FILE, not on or before it" >&2
-	exit 1
-}
-
-[ "$cpos" -lt "$ipos" ] || {
-	echo "$CONFIG is reachable after init() in $FILE, not before it" >&2
 	exit 1
 }
 

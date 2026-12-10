@@ -49,7 +49,6 @@ driver/test_postmsg.cpp	0
 driver/test_streamformat.cpp	0
 driver/test_tsaudiotype.cpp	0
 httpd/compat/test_compat_hook.cpp	0
-httpd/compat/test_compat_legacyconfig.cpp	0
 httpd/compat/test_compat_levels.cpp	0
 httpd/compat/test_compat_mount.cpp	2000
 httpd/compat/test_compat_query.cpp	0
