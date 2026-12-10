@@ -15,11 +15,11 @@ body examples their routes accepted	31
 body members the examples carry	30
 choice value names compared	589
 choices compared against a screen	0
-chooser call sites read	482
-chooser call sites read whole	482
+chooser call sites read	491
+chooser call sites read whole	491
 conditions checked	50
-defaults compared against the program	262
-defaults compared against this build's own load	260
+defaults compared against the program	263
+defaults compared against this build's own load	261
 element defaults compared against the load	151
 element rows compared against the load	165
 elements of arrays held to a row	165
@@ -30,18 +30,18 @@ fields with a stated label	1
 flags compared against a screen	8
 groups the document declares	22
 key code defaults compared against this build's own load	50
-key to field pairs read out of the program	612
-keys compared against what the program reads	401
-keys read anywhere in the tree	741
-keys whose default the scan can compare	448
+key to field pairs read out of the program	613
+keys compared against what the program reads	402
+keys read anywhere in the tree	742
+keys whose default the scan can compare	449
 labels compared against a chooser	8
 labels compared against a number chooser	0
 labels compared against a stated field	1
-labels compared against the locale names	472
-labels stated beside a field	475
+labels compared against the locale names	482
+labels stated beside a field	484
 list, records and flag file rows	27
 lists and lists of records held to a read of the load	5
-locale names the program has	3282
+locale names the program has	3294
 memory backed folders tried	1
 number elements written and read back among their neighbours	147
 parameters the document describes	164
@@ -50,10 +50,10 @@ refusals the header names	13
 refusals the routes declare of their own	177
 refusals the shipped routes were seen to give	255
 routes the document describes	118
-rows compared against the load and save pass	398
+rows compared against the load and save pass	399
 rows of the theme struct	26
-rows this build links	617
-rows whose value is not in the settings file	46
+rows this build links	627
+rows whose value is not in the settings file	55
 rule refusals the document states	16
 shapes the document files against a route	55
 statuses the enum declares	8

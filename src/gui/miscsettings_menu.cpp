@@ -261,6 +261,30 @@ void CMiscMenue::showMiscSettingsMenuGeneral(CMenuWidget *ms_general)
 	CMenuOptionChooser *md = new CMenuOptionChooser(LOCALE_DEBUG_LEVEL, &debug, DEBUG_MODE_OPTIONS, DEBUG_MODES, true);
 	//mc->setHint("", LOCALE_MENU_HINT_START_TOSTANDBY);
 	ms_general->addItem(md);
+
+#if !HAVE_CST_HARDWARE
+	/* libstb-hal's debug output, by component; start_neutrino hands it to
+	   the next start of neutrino */
+	CMenuWidget *ms_hal_debug = new CMenuWidget(LOCALE_MISCSETTINGS_GENERAL, NEUTRINO_ICON_SETTINGS, width, MN_WIDGET_ID_MISCSETUP_HAL_DEBUG);
+	ms_hal_debug->addIntroItems(LOCALE_MISCSETTINGS_HAL_DEBUG);
+	const char *const hal_debug_keys[] =
+	{
+		"hal_debug_audio",
+		"hal_debug_video",
+		"hal_debug_demux",
+		"hal_debug_play",
+		"hal_debug_power",
+		"hal_debug_init",
+		"hal_debug_ca",
+		"hal_debug_record",
+		"hal_debug_player"
+	};
+	for (size_t i = 0; i < sizeof(hal_debug_keys) / sizeof(hal_debug_keys[0]); i++)
+		addSetting(ms_hal_debug, hal_debug_keys[i]);
+	CMenuForwarder *mf = new CMenuDForwarder(LOCALE_MISCSETTINGS_HAL_DEBUG, true, NULL, ms_hal_debug);
+	mf->setHint("", LOCALE_MENU_HINT_MISC_HAL_DEBUG);
+	ms_general->addItem(mf);
+#endif
 }
 
 // energy and shutdown settings
