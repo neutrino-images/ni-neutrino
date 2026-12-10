@@ -158,6 +158,12 @@ jobs:
       - name: Fetch what the web checks read
         run: sh neutrino/test/web/fetch-types.sh
 
+      # test_endpoints_read makes a directory under /mnt, one of the media
+      # roots the build ships, and goes red where it may not; the runner is
+      # not root, so /mnt is opened up the way /tmp is
+      - name: Let the suite write to /mnt
+        run: sudo chmod 1777 /mnt
+
       - name: make check
         working-directory: build
         # -k: a red unit test does not keep the web checks from running
