@@ -2339,9 +2339,9 @@ void CControlAPI::EpgCGI(CyhookHandler *hh)
 	else if (!hh->ParamList["eventid2fsk"].empty()) {
 		if (!hh->ParamList["starttime"].empty()) {
 			uint64_t epgid = 0;
-			time_t starttime = 0;
 			sscanf(hh->ParamList["fskid"].c_str(), "%" SCNu64 "", &epgid);
-			sscanf(hh->ParamList["starttime"].c_str(), "%lld", reinterpret_cast<long long*>(&starttime));
+			// Use strtoll for portable time_t parsing (avoids type mismatch on 32-bit systems)
+			time_t starttime = (time_t) strtoll(hh->ParamList["starttime"].c_str(), NULL, 10);
 			CEPGData longepg;
 			if (CEitManager::getInstance()->getEPGid(epgid, starttime, &longepg)) {
 				hh->printf("%u\n", longepg.fsk);
