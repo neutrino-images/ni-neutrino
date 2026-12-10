@@ -285,11 +285,30 @@ int CCAMMenuHandler::handleCamMsg(const neutrino_msg_t msg, neutrino_msg_data_t 
 		return -1;
 
 	Msg = *rMsg;
+	/* libstb-hal makes the message with malloc(), libcoolstream with new */
+#if HAVE_CST_HARDWARE
 	delete rMsg;
+#else
+	free(rMsg);
+#endif
 
 	u32 MsgId             = Msg.MsgId;
 	CA_SLOT_TYPE SlotType = Msg.SlotType;
 	int curslot           = Msg.Slot;
+
+	/* The menu, list or input request the message carries is ours now: copy
+	   it and let it go here, before any of the returns below that ignore
+	   the message could leave it behind. */
+	bool has_data = Msg.Flags & CA_MESSAGE_HAS_PARAM1_DATA;
+	if (has_data) {
+		if (MsgId == CA_MESSAGE_MSG_MMI_MENU || MsgId == CA_MESSAGE_MSG_MMI_LIST) {
+			memmove(pMenu, (MMI_MENU_LIST_INFO *)Msg.Msg.Data[0], sizeof(MMI_MENU_LIST_INFO));
+			free((void *)Msg.Msg.Data[0]);
+		} else if (MsgId == CA_MESSAGE_MSG_MMI_REQ_INPUT) {
+			memmove(pMmiEnquiry, (MMI_ENQUIRY_INFO *)Msg.Msg.Data[0], sizeof(MMI_ENQUIRY_INFO));
+			free((void *)Msg.Msg.Data[0]);
+		}
+	}
 
 	printf("CCAMMenuHandler::handleCamMsg: CA msg %x from %s\n", MsgId, from_menu ? "menu" : "neutrino");
 
@@ -348,11 +367,8 @@ int CCAMMenuHandler::handleCamMsg(const neutrino_msg_t msg, neutrino_msg_data_t 
 		if(MsgId != CA_MESSAGE_MSG_MMI_MENU)
 			sublevel = true;
 
-		if (!(Msg.Flags & CA_MESSAGE_HAS_PARAM1_DATA))
+		if (!has_data)
 			return -1;
-
-		memmove(pMenu, (MMI_MENU_LIST_INFO*)Msg.Msg.Data[0], sizeof(MMI_MENU_LIST_INFO));
-		free((void *)Msg.Msg.Data[0]);
 
 		printf("CCAMMenuHandler::handleCamMsg: slot %d menu ready, title %s choices %d\n", curslot, convertDVBUTF8(pMenu->title, strlen(pMenu->title), 0).c_str(), pMenu->choice_nb);
 
@@ -431,11 +447,8 @@ int CCAMMenuHandler::handleCamMsg(const neutrino_msg_t msg, neutrino_msg_data_t 
 		}
 	}
 	else if(MsgId == CA_MESSAGE_MSG_MMI_REQ_INPUT) {
-		if (!(Msg.Flags & CA_MESSAGE_HAS_PARAM1_DATA))
+		if (!has_data)
 			return -1;
-
-		memmove(pMmiEnquiry, (MMI_ENQUIRY_INFO *)Msg.Msg.Data[0], sizeof(MMI_ENQUIRY_INFO));
-		free((void *)Msg.Msg.Data[0]);
 		printf("CCAMMenuHandler::handleCamMsg: slot %d input request, text %s\n", curslot, convertDVBUTF8(pMmiEnquiry->enquiryText, strlen(pMmiEnquiry->enquiryText), 0).c_str());
 
 		std::string ENQAnswer;
