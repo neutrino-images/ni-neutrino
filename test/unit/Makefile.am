@@ -278,6 +278,7 @@ coreapi_tests_SOURCES = \
 	support/answers.cpp \
 	support/parts.cpp \
 	support/parts.h \
+	support/fetchserver.cpp \
 	support/helperstubs.cpp
 
 # The channel object is linked rather than reimplemented, so a change to its copy
@@ -395,7 +396,7 @@ whole.log: $(PART_TESTS:.part=.log)
 $(PART_TESTS) whole.merge:
 	@: > $@
 
-EXTRA_DIST = support/catch.hpp support/fakes.h support/phaseenv.h support/phasefakes.h support/phaseseams.inc support/fakevideo.h support/fakeaudio.h support/fakececlink.h scan/apply-phase-seams.txt support/conditions.h support/rcfixture.h support/counts.h support/answers.h support/counts.txt support/counts-mcp.txt support/part-seconds.txt support/httpclient.h support/fakemisc.h support/fakesectionsd.h support/fakerc.h support/fakelocalization.h support/applytest.h support/fakeci.h support/fakeservices.h support/fakeupdate.h support/fakeplugins.h support/fakeweather.h support/fakelcd4l.h support/fakevfd.h support/fakeglcd.h support/fakeosd.h support/boundedrows.h support/fakerecordconfig.h support/fakehdd.h support/fakewebchannels.h \
+EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/phaseenv.h support/phasefakes.h support/phaseseams.inc support/fakevideo.h support/fakeaudio.h support/fakececlink.h scan/apply-phase-seams.txt support/conditions.h support/rcfixture.h support/counts.h support/answers.h support/counts.txt support/counts-mcp.txt support/part-seconds.txt support/httpclient.h support/fakemisc.h support/fakesectionsd.h support/fakerc.h support/fakelocalization.h support/applytest.h support/fakeci.h support/fakeservices.h support/fakeupdate.h support/fakeplugins.h support/fakeweather.h support/fakelcd4l.h support/fakevfd.h support/fakeglcd.h support/fakeosd.h support/boundedrows.h support/fakerecordconfig.h support/fakehdd.h support/fakewebchannels.h \
 	scan/extract-enum.sh support/merge-counts.sh \
 	scan/check-hook.sh scan/check-fieldtypes.sh \
 	scan/check-hardware.sh scan/pastes.awk scan/fixtures/pastes scan/check-cecmodes.sh scan/check-denominator.sh \
