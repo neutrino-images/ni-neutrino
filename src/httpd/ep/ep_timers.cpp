@@ -33,6 +33,7 @@
 
 #include <cstddef>
 #include <cstdio>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -44,6 +45,28 @@ namespace httpd
 
 namespace
 {
+
+/* Checked arithmetic on time_t. __builtin_sub_overflow and
+   __builtin_add_overflow would do this, but GCC knows them only from
+   version 5 on, and the HD1 (nevis) toolchain is still on 4.9. Each
+   answers false and leaves out untouched when the result does not fit. */
+bool timeSub(time_t a, time_t b, time_t &out)
+{
+	if ((b > 0 && a < std::numeric_limits<time_t>::min() + b) ||
+	    (b < 0 && a > std::numeric_limits<time_t>::max() + b))
+		return false;
+	out = a - b;
+	return true;
+}
+
+bool timeAdd(time_t a, time_t b, time_t &out)
+{
+	if ((b > 0 && a > std::numeric_limits<time_t>::max() - b) ||
+	    (b < 0 && a < std::numeric_limits<time_t>::min() - b))
+		return false;
+	out = a + b;
+	return true;
+}
 
 /* The kinds a caller may name, written as words rather than as the numbers the daemon
    files them under. Two of those numbers are not what they look like: the slot
@@ -377,8 +400,8 @@ Response changeTimer(const Request &r)
 		{
 			time_t shift = 0;
 			time_t moved = 0;
-			if (__builtin_sub_overflow(start, t.start, &shift) ||
-			    __builtin_add_overflow(t.announce, shift, &moved))
+			if (!timeSub(start, t.start, shift) ||
+			    !timeAdd(t.announce, shift, moved))
 				moved = 0;
 			t.announce = moved;
 		}
