@@ -53,6 +53,7 @@ private:
 	void readerThread();
 	bool sendClientInfo();
 	bool recvServerInfo();
+	void setIoTimeout(int ms); // SO_RCVTIMEO and SO_SNDTIMEO, 0 = block
 
 	void handleCaSetDescrMode(uint32_t msgid, const uint8_t *payload, int len);
 	void handleCaSetDescr(uint32_t msgid, const uint8_t *payload, int len);

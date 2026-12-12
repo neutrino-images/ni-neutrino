@@ -35,6 +35,7 @@
 #include <cerrno>
 #include <unistd.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/un.h>
 #include <arpa/inet.h>
 #include <poll.h>
@@ -59,6 +60,11 @@
 
 /* Client name sent during handshake */
 #define DVBAPI_CLIENT_NAME        "Neutrino"
+
+/* How long the handshake may wait for the daemon. It runs on the zapit
+ * thread, so a daemon that accepts and never answers would otherwise hold
+ * every zap and every client request behind it. */
+#define DVBAPI_HANDSHAKE_TIMEOUT_MS 2000
 
 /* ca_descr_mode algo values */
 #define CW_ALGO_CSA               0
@@ -170,22 +176,39 @@ bool CDvbApiClient::connect()
 
 	printf(TAG "connected to %s\n", CAMD_UDS_NAME);
 
+	setIoTimeout(DVBAPI_HANDSHAKE_TIMEOUT_MS);
+
 	if (!sendClientInfo()) {
-		printf(TAG "failed to send CLIENT_INFO\n");
+		printf(TAG "failed to send CLIENT_INFO: %s\n", strerror(errno));
 		disconnect();
 		return false;
 	}
 
 	if (!recvServerInfo()) {
-		printf(TAG "failed to receive SERVER_INFO\n");
+		printf(TAG "failed to receive SERVER_INFO within %d ms: %s\n",
+			DVBAPI_HANDSHAKE_TIMEOUT_MS, strerror(errno));
 		disconnect();
 		return false;
 	}
+
+	/* The reader thread polls before it reads; a short read there must
+	 * wait for the rest of a message, as before. */
+	setIoTimeout(0);
 
 	printf(TAG "handshake complete: server='%s' proto=%d\n",
 		server_name.c_str(), server_proto_version);
 
 	return true;
+}
+
+void CDvbApiClient::setIoTimeout(int ms)
+{
+	struct timeval tv;
+	tv.tv_sec = ms / 1000;
+	tv.tv_usec = (ms % 1000) * 1000;
+	if (::setsockopt(sock_fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv)) < 0
+	 || ::setsockopt(sock_fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv)) < 0)
+		printf(TAG "setsockopt(timeout %d ms) failed: %s\n", ms, strerror(errno));
 }
 
 void CDvbApiClient::disconnect()
