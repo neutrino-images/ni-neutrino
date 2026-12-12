@@ -426,6 +426,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/check-web-channel-lists.sh \
 	scan/check-timerd-receive-checked.sh \
 	scan/check-bouquet-rename.sh scan/check-zapit-write-checked.sh \
+	scan/check-opkg-menu-items.sh \
 	scan/check-locale-catalog.sh \
 	scan/check-python-module-surface.sh scan/fixtures/python-import-unknown.py \
 	scan/fixtures/python-import-unknown-bracketed.py \
@@ -644,6 +645,7 @@ SCAN_CHECKS = \
 	scan-timerd-receive-checked \
 	scan-bouquet-rename \
 	scan-zapit-write-checked \
+	scan-opkg-menu-items \
 	scan-bouquet-save-atomic \
 	scan-access-store \
 	scan-mute-source \
@@ -893,6 +895,9 @@ scan-bouquet-rename:
 
 scan-zapit-write-checked:
 	@$(SHELL) $(srcdir)/scan/check-zapit-write-checked.sh $(top_srcdir)
+
+scan-opkg-menu-items:
+	@$(SHELL) $(srcdir)/scan/check-opkg-menu-items.sh $(top_srcdir)
 
 scan-bouquet-save-atomic:
 	@$(SHELL) $(srcdir)/scan/check-bouquet-save-atomic.sh $(top_srcdir)
