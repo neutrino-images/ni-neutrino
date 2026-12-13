@@ -110,7 +110,7 @@ extern cVideo *videoDecoder;
 #define FILEBROWSER_UPDATE_FILTER	"tgz"
 #define MTD_OF_WHOLE_IMAGE		999
 #define MTD_DEVICE_OF_UPDATE_PART	"/dev/mtd999"
-#else
+#elif HAVE_CST_HARDWARE
 #define FILEBROWSER_UPDATE_FILTER	"img"
 #define MTD_OF_WHOLE_IMAGE		0
 #ifdef BOXMODEL_CST_HD2
@@ -118,6 +118,10 @@ extern cVideo *videoDecoder;
 #else
 #define MTD_DEVICE_OF_UPDATE_PART	"/dev/mtd3"
 #endif
+#else
+// a generic device like a PC has no flash to write an image to
+#define MTD_OF_WHOLE_IMAGE		0
+#define MTD_DEVICE_OF_UPDATE_PART	""
 #endif
 
 int pinghost(const std::string &hostname, std::string *ip = NULL);
@@ -477,7 +481,9 @@ bool CFlashUpdate::checkVersion4Update()
 		CFileBrowser UpdatesBrowser;
 		CFileFilter UpdatesFilter;
 
+#ifdef FILEBROWSER_UPDATE_FILTER
 		UpdatesFilter.addFilter(FILEBROWSER_UPDATE_FILTER);
+#endif
 #if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
 		UpdatesFilter.addFilter("zip");
 #endif
@@ -551,16 +557,17 @@ int CFlashUpdate::exec(CMenuTarget *parent, const std::string &actionKey)
 	menu_ret = menu_return::RETURN_REPAINT;
 	paint();
 
-	if (sysfs.size() < 8)
-	{
-		DisplayErrorMessage(g_Locale->getText(LOCALE_FLASHUPDATE_CANTOPENMTD));
-		hide();
-		return menu_return::RETURN_REPAINT;
-	}
 	if (!checkVersion4Update())
 	{
 		hide();
 		return menu_ret;
+	}
+	// an image needs a flash to be written to, a package does not
+	if (fileType <= '9' && sysfs.size() < 8)
+	{
+		DisplayErrorMessage(g_Locale->getText(LOCALE_FLASHUPDATE_CANTOPENMTD));
+		hide();
+		return menu_return::RETURN_REPAINT;
 	}
 
 #ifdef VFD_UPDATE
