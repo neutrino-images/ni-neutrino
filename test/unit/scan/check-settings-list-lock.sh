@@ -150,6 +150,6 @@ if [ "$ANCHORED" -eq 1 ]; then
 	done
 fi
 
-echo "changes of the settings lists, held under the guard   $guarded"
-echo "reads of them, copied or on the writer's own thread        $reads"
+printf '%-52s %s\n' "changes of the settings lists, held under the guard" "$guarded"
+printf '%-52s %s\n' "reads of them, copied or on the writer's own thread" "$reads"
 exit 0

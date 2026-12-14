@@ -43,7 +43,7 @@ export LC_ALL
 
 SRCDIR="$1"
 [ -n "$SRCDIR" ] || { echo "usage: check-web-paths.sh SRCDIR [OPENAPI]" >&2; exit 1; }
-[ -d "$SRCDIR" ] || { echo "check-web-paths: $SRCDIR fehlt" >&2; exit 1; }
+[ -d "$SRCDIR" ] || { echo "check-web-paths: $SRCDIR is missing" >&2; exit 1; }
 
 HERE=`dirname "$0"`
 
@@ -62,11 +62,11 @@ if [ -z "$DOC" ]; then
 		DOC="$HERE/openapi.json"
 	fi
 fi
-[ -r "$DOC" ] || { echo "check-web-paths: $DOC fehlt (wird von test/web/Makefile.am gebaut)" >&2; exit 1; }
+[ -r "$DOC" ] || { echo "check-web-paths: $DOC is missing (test/web/Makefile.am builds it)" >&2; exit 1; }
 
 APP="$SRCDIR/data/ni-web"
 if [ ! -d "$APP/app" ]; then
-	echo "check-web-paths: $APP/app fehlt" >&2
+	echo "check-web-paths: $APP/app is missing" >&2
 	exit 1
 fi
 
@@ -150,7 +150,7 @@ for f in $FILES; do
 
 	# The network, from anywhere but the one file that is allowed to reach it.
 	if [ "$base" != "api.js" ] && grep -q 'fetch[[:space:]]*(' "$WORK/code"; then
-		echo "check-web-paths: $f ruft fetch; das gehoert in api.js" >&2
+		echo "check-web-paths: $f calls fetch; that belongs in api.js" >&2
 		exit 1
 	fi
 	if grep -q 'XMLHttpRequest' "$WORK/code"; then
@@ -160,7 +160,7 @@ for f in $FILES; do
 	# The stream is one stream for the whole page, and it is opened in one
 	# place for the same reason every other call is made in one place.
 	if [ "$base" != "events.js" ] && grep -q 'EventSource' "$WORK/code"; then
-		echo "check-web-paths: $f oeffnet einen EventSource; das gehoert in events.js" >&2
+		echo "check-web-paths: $f opens an EventSource; that belongs in events.js" >&2
 		exit 1
 	fi
 
@@ -261,8 +261,8 @@ awk '
 ' "$DOC" | sort -u > "$WORK/routes"
 
 if [ ! -s "$WORK/routes" ]; then
-	echo "check-web-paths: aus $DOC kam keine einzige Route" >&2
-	echo "  Der Scan ist kaputt, nicht der Baum." >&2
+	echo "check-web-paths: not a single route came out of $DOC" >&2
+	echo "  The scan is broken, not the tree." >&2
 	exit 1
 fi
 
@@ -286,9 +286,9 @@ while read -r method path; do
 			continue
 		fi
 		if grep -Fqx "$path" "$WORK/paths"; then
-			echo "check-web-paths: $method $path - das Dokument kennt den Pfad, aber nicht diese Methode" >&2
+			echo "check-web-paths: $method $path - the document knows the path, but not this method" >&2
 		else
-			echo "check-web-paths: $method $path - diesen Pfad kennt das Dokument nicht" >&2
+			echo "check-web-paths: $method $path - the document does not know this path" >&2
 		fi
 		bad=1
 	fi
@@ -298,7 +298,7 @@ done < "$WORK/pairs.u"
 while read -r method path; do
 	[ -n "$method" ] || continue
 	if grep -Fqx "$path $method" "$WORK/routes"; then
-		echo "check-web-paths: $method $path - das Dokument beantwortet die Adresse jetzt; nimm sie aus AHEAD heraus" >&2
+		echo "check-web-paths: $method $path - the document answers the address now; take it out of AHEAD" >&2
 		bad=1
 	fi
 done < "$WORK/ahead"
@@ -315,7 +315,7 @@ while read -r literal; do
 	if awk -v want="$literal" 'index($0, want) == 1 { found = 1 } END { exit found ? 0 : 1 }' "$WORK/paths"; then
 		continue
 	fi
-	echo "check-web-paths: '$literal' ist weder ein Pfad noch der Anfang eines Pfades des Dokuments" >&2
+	echo "check-web-paths: '$literal' is neither a path of the document nor the beginning of one" >&2
 	bad=1
 done < "$WORK/literals.u"
 
@@ -325,4 +325,4 @@ calls=`wc -l < "$WORK/pairs.u" | tr -d ' '`
 routes=`wc -l < "$WORK/routes" | tr -d ' '`
 prefixes=`wc -l < "$WORK/literals.u" | tr -d ' '`
 ahead=`wc -l < "$WORK/ahead" | tr -d ' '`
-echo "web paths: $calls Aufrufe und $prefixes Adressliterale gegen $routes Routen geprueft, $ahead davon vorgeschrieben"
+echo "web paths: $calls calls and $prefixes address literals checked against $routes routes, $ahead of them written ahead of the server"

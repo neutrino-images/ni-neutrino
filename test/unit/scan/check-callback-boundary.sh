@@ -45,7 +45,7 @@ set -e
 LC_ALL=C
 export LC_ALL
 DIR="$1"
-[ -d "$DIR" ] || { echo "check-callback-boundary: $DIR fehlt" >&2; exit 1; }
+[ -d "$DIR" ] || { echo "check-callback-boundary: $DIR is missing" >&2; exit 1; }
 
 HERE=`dirname "$0"`
 BLANK="$HERE/blank-if0.awk"
@@ -282,15 +282,15 @@ done
 # the number of callbacks this server had when the rule was written; it may
 # grow and must not shrink without someone saying why here.
 if [ "$FOUND" -lt 6 ]; then
-	echo "check-callback-boundary: nur $FOUND Callbacks gefunden, erwartet mindestens 6" >&2
-	echo "  Der Scan ist kaputt, nicht der Baum." >&2
+	echo "check-callback-boundary: only $FOUND callbacks found, at least 6 expected" >&2
+	echo "  The scan is broken, not the tree." >&2
 	exit 1
 fi
 
 if [ -n "$MISSING" ]; then
-	echo "check-callback-boundary: Callback ohne erreichbare Boundary:" >&2
+	echo "check-callback-boundary: a callback without a boundary it reaches:" >&2
 	for m in $MISSING; do echo "  $m" >&2; done
 	exit 1
 fi
 
-echo "callback boundaries: $FOUND geprueft, alle mit Boundary"
+echo "callback boundaries: $FOUND checked, each with a boundary it reaches"

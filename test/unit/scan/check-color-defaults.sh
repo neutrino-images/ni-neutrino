@@ -107,6 +107,6 @@ awk -F'\t' -v loadfile="$tmp/load" '
 	}
 	END {
 		if (bad) { exit 1 }
-		print "colour defaults compared against the theme load       " compared
+		printf "%-52s %s\n", "colour defaults compared against the theme load", compared
 	}' "$tmp/load" "$tmp/rows" || { echo "check-color-defaults.sh: a colour row starts on another colour than the program does" >&2; exit 1; }
 exit 0

@@ -195,9 +195,9 @@ comm -23 "$tmp/needs" "$tmp/in-group" > "$tmp/missing"
 
 needs=`awk 'END { print NR }' "$tmp/needs"`
 groups=`cut -f1 "$tmp/grouped" | sort -u | awk 'END { print NR }'`
-echo "declared keys                                      $keys"
-echo "settings reads outside persistence                 $nreads, $napply of them applying"
-echo "keys read only by what applies                     $needs"
-echo "apply groups                                       $groups"
-echo "keys in a group                                    `awk 'END { print NR }' "$tmp/in-group"`"
+printf '%-52s %s\n' "declared keys" "$keys"
+printf '%-52s %s\n' "settings reads outside persistence" "$nreads, $napply of them applying"
+printf '%-52s %s\n' "keys read only by what applies" "$needs"
+printf '%-52s %s\n' "apply groups" "$groups"
+printf '%-52s %s\n' "keys in a group" "`awk 'END { print NR }' "$tmp/in-group"`"
 exit 0
