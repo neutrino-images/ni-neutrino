@@ -421,6 +421,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-locale-work.sh \
 	scan/check-button-label-defaults.sh \
 	scan/check-timerd-response-zeroed.sh \
 	scan/check-timerd-config-copies.sh \
@@ -446,6 +447,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/check-bouquet-rename.sh scan/check-zapit-write-checked.sh \
 	scan/check-opkg-menu-items.sh \
 	scan/check-locale-catalog.sh \
+	scan/check-locale-work.sh \
 	scan/check-python-module-surface.sh scan/fixtures/python-import-unknown.py \
 	scan/fixtures/python-import-unknown-bracketed.py \
 	scan/check-bouquet-save-atomic.sh \
@@ -645,6 +647,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-locale-work \
 	scan-button-label-defaults \
 	scan-timerd-response-zeroed \
 	scan-timerd-config-copies \
@@ -864,6 +867,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-locale-work:
+	@$(SHELL) $(srcdir)/scan/check-locale-work.sh $(top_srcdir)
 
 scan-button-label-defaults:
 	@$(SHELL) $(srcdir)/scan/check-button-label-defaults.sh $(top_srcdir)
