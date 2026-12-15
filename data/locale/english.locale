@@ -365,7 +365,7 @@ ci.removed CAM removed from slot
 ci.reset Reset
 ci.reset_standby Reset after standby
 ci.rpr Relevant PIDs routing
-ci.save_pincode Save pincode
+ci.save_pincode Save the module PIN
 ci.settings Conditional access
 ci.timeout Timeout waiting CI menu ready
 ci.try_decode Try to decode CI channel
