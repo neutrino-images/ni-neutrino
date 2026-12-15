@@ -443,10 +443,11 @@ PyObject *CPythonInstVideo::SetLive(PyObject *self, PyObject *args, PyObject *kw
 			}
 			long long s = 0, e = 0;
 			const char *title = NULL;
+			/* title points into a string the tuple may hold alone */
 			int ok = PyArg_ParseTuple(item, "LL|z", &s, &e, &title);
-			Py_DECREF(item);
 			if (!ok)
 			{
+				Py_DECREF(item);
 				Py_DECREF(seq);
 				return NULL;
 			}
@@ -455,6 +456,7 @@ PyObject *CPythonInstVideo::SetLive(PyObject *self, PyObject *args, PyObject *kw
 			p.end = (time_t)e;
 			if (title)
 				p.title = title;
+			Py_DECREF(item);
 			schedule.push_back(p);
 		}
 		Py_DECREF(seq);
