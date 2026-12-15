@@ -169,6 +169,7 @@ coreapi_tests_SOURCES = \
 	system/test_download_whole.cpp \
 	system/test_typedname.cpp \
 	system/test_shellword.cpp \
+	system/test_recordname.cpp \
 	driver/test_postmsg.cpp \
 	driver/test_eventframe.cpp \
 	driver/test_tsaudiotype.cpp \
@@ -351,6 +352,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/system/helpers.o \
 	$(top_builddir)/src/system/httptool.o \
 	$(top_builddir)/src/system/remotetimer.o \
+	$(top_builddir)/src/system/recordname.o \
 	$(top_builddir)/src/gui/widget/yaft/reap.o \
 	$(top_builddir)/src/eitd/edvbstring.o \
 	$(top_builddir)/src/eitd/SIutils.o \
