@@ -23,13 +23,10 @@
 #include "coreapi/box/apply_cec.h"
 
 #include <driver/cecvolume.h>
-#include <system/settings.h>
-#include <zapit/zapit.h>
 
 #include <video_hal.h>
 
 extern cVideo *videoDecoder;
-extern SNeutrinoSettings g_settings;
 
 namespace coreapi
 {
@@ -40,29 +37,12 @@ namespace
 class RealCecLink : public CecLink
 {
 	public:
-		RealCecLink() : first_mode(true) {}
-
-		/* Volume and mute follow the link the mode leaves. The first mode
-		   sent is the start's, or the one of leaving the standby of a timer
-		   wakeup: there, with volume and mute over the link libstb-hal
-		   opened, the device sets the loudness and the box's own volume
-		   goes to 100, which zapit still scales by the volume percentage of
-		   the audio stream; otherwise the box keeps the volume it saved or
-		   the configured start volume. */
+		// Volume and mute follow the link the mode leaves.
 		Status setMode(int mode)
 		{
 			if (!videoDecoder)
 				return Status::Internal;
 			cecVolumeFollowLink(videoDecoder->SetCECMode((VIDEO_HDMI_CEC_MODE) mode));
-			if (first_mode)
-			{
-				first_mode = false;
-				if (cecVolumeToCec())
-				{
-					g_settings.current_volume = 100;
-					CZapit::getInstance()->SetVolume(100);
-				}
-			}
 			return Status::Ok;
 		}
 
@@ -105,9 +85,6 @@ class RealCecLink : public CecLink
 			return Status::NotSupported;
 #endif
 		}
-
-	private:
-		bool first_mode;
 };
 
 RealCecLink g_real_cec_link;

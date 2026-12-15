@@ -26,7 +26,5 @@
 void cecVolumeFollowLink(bool open);
 // CVolume::followCecRoute()
 void cecVolumeFollowRoute();
-// CVolume::toCec()
-bool cecVolumeToCec();
 
 #endif
