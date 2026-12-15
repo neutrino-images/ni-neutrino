@@ -78,15 +78,10 @@ void send(Status &first, Sent<int> &sent, int v, Call call, unsigned what = 0)
    first, the mode last, since the mode is what turns the link on. */
 Status runCec()
 {
+	/* Until the deferred settings are sent, volume and mute stay on the box:
+	   they follow the link, which nothing has opened yet. */
 	if (g_deferred)
-	{
-		/* The television takes over the volume keys even while nothing is sent: the
-		   box's own volume stays at full, as the load of the settings leaves it. */
-		if (cecLink().takesAudioDestination() && g_settings.hdmi_cec_volume != 0 &&
-		    g_settings.hdmi_cec_mode != VIDEO_HDMI_CEC_MODE_OFF)
-			g_settings.current_volume = 100;
 		return Status::Ok;
-	}
 
 	CecLink &link = cecLink();
 	Status first = Status::Ok;
@@ -101,12 +96,9 @@ Status runCec()
 	const bool link_on = g_settings.hdmi_cec_mode != VIDEO_HDMI_CEC_MODE_OFF;
 	if (link.takesAudioDestination() && (link_on || !g_state.destination.known))
 	{
+		/* Volume and mute follow what reached the link, and keep the box's
+		   level when they move. */
 		const int destination = g_settings.hdmi_cec_volume;
-		/* The box's own volume goes to full while the keys act elsewhere, and does
-		   so when the destination is changed with the link on. Not at the first
-		   run, which is the box starting with the volume it was saved at. */
-		if (g_state.destination.known && g_state.destination.value != destination)
-			g_settings.current_volume = 100;
 		send(first, g_state.destination, destination, [&]() { return link.setAudioDestination(destination); });
 	}
 

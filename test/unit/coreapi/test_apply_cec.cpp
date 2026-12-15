@@ -434,7 +434,9 @@ TEST_CASE("a CEC setting written while the television is held back is what is gi
 	REQUIRE(box.link.calls.empty());
 }
 
-TEST_CASE("a CEC volume destination written while deferred leaves the box volume at full", "[apply][cec]")
+/* Until the deferred settings reach the link, volume and mute stay on the box, and
+   the box keeps its volume. */
+TEST_CASE("a CEC volume destination written while deferred leaves the box volume as it is", "[apply][cec]")
 {
 	CecBox box;
 	g_settings.hdmi_cec_mode = VIDEO_HDMI_CEC_MODE_TUNER;
@@ -446,13 +448,14 @@ TEST_CASE("a CEC volume destination written while deferred leaves the box volume
 
 	g_settings.hdmi_cec_volume = 2;
 	REQUIRE(applyKey("hdmi_cec_volume") == Status::Ok);
-	REQUIRE(g_settings.current_volume == 100);
+	REQUIRE(g_settings.current_volume == 40);
 	REQUIRE(box.link.calls.empty());
 }
 
-/* Handing the volume keys to somebody else puts the box's own volume at full, so
-   the other end is the one that attenuates. */
-TEST_CASE("changing the CEC volume destination with the link on sets the box volume to full", "[apply][cec]")
+/* The group sends the destination and leaves the box's volume alone: volume and
+   mute follow the link where the destination reaches it, and keep the box's
+   level when they move. */
+TEST_CASE("changing the CEC volume destination with the link on sends it and keeps the box volume", "[apply][cec]")
 {
 	CecBox box;
 	g_settings.hdmi_cec_mode = VIDEO_HDMI_CEC_MODE_TUNER;
@@ -464,7 +467,7 @@ TEST_CASE("changing the CEC volume destination with the link on sets the box vol
 
 	g_settings.hdmi_cec_volume = 2;
 	REQUIRE(applyKey("hdmi_cec_volume") == Status::Ok);
-	REQUIRE(g_settings.current_volume == 100);
+	REQUIRE(g_settings.current_volume == 40);
 	REQUIRE(box.link.values.back() == 2);
 }
 
