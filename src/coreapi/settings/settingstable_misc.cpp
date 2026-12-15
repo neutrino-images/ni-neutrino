@@ -237,11 +237,15 @@ constexpr Descriptor kMisc[] =
 		.range(1, 14)
 		.defaultValue(1)
 		.field(COREAPI_NUMBER_FIELD_ON(fan_speed, hasFan, NULL)),
+#if !HAVE_CST_HARDWARE
 	/* libstb-hal's debug output, which it reads from HAL_DEBUG once, when
-	   neutrino starts; start_neutrino exports it from this key. The mask and its
-	   nine bits are one setting offered two ways, the bits being what the menu
-	   asks and the mask what is stored, and either takes effect only with the
-	   next start. Each bit is the one hal_debug.h gives the component. */
+	   neutrino starts; the script that starts neutrino exports it from this
+	   key. The mask and its nine bits are one setting offered two ways, the
+	   bits being what the menu asks and the mask what is stored, and either
+	   takes effect only with the next start. Each bit is the one hal_debug.h
+	   gives the component. Not on Coolstream boxes, whose drivers are
+	   libcoolstream's and do not read HAL_DEBUG; the menu leaves the
+	   questions out there as well. */
 	intRow("hal_debug")
 		.section("misc")
 		.group(&kMiscGeneral)
@@ -333,6 +337,7 @@ constexpr Descriptor kMisc[] =
 		.needsRestart()
 		.readOutside()
 		.field(COREAPI_MASK_BIT_FIELD(hal_debug_player, hal_debug, 0x100)),
+#endif
 
 	/* The energy menu is also opened from the power menu on boxes that cannot
 	   switch themselves off, and it has always shown these three there, so only
