@@ -144,7 +144,10 @@ int CSettingsManager::saveConfig()
 	std::string fname = "neutrino_" + getBackupSuffix() + ".conf";
 	CKeyboardInput * sms = new CKeyboardInput(LOCALE_EXTRA_SAVECONFIG, &fname, 45);
 	sms->exec(NULL, "");
+	const bool saved = sms->wasSaved();
 	delete sms;
+	if (!saved)
+		return res;
 
 	fname = typedFileName(fname);
 	if (fname.empty()) {
