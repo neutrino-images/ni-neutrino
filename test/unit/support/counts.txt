@@ -18,8 +18,8 @@ choices compared against a screen	0
 chooser call sites read	491
 chooser call sites read whole	491
 conditions checked	50
-defaults compared against the program	263
-defaults compared against this build's own load	261
+defaults compared against the program	262
+defaults compared against this build's own load	260
 element defaults compared against the load	151
 element rows compared against the load	165
 elements of arrays held to a row	165
@@ -30,10 +30,10 @@ fields with a stated label	1
 flags compared against a screen	8
 groups the document declares	22
 key code defaults compared against this build's own load	50
-key to field pairs read out of the program	613
+key to field pairs read out of the program	612
 keys compared against what the program reads	402
 keys read anywhere in the tree	742
-keys whose default the scan can compare	449
+keys whose default the scan can compare	448
 labels compared against a chooser	8
 labels compared against a number chooser	0
 labels compared against a stated field	1
@@ -50,7 +50,7 @@ refusals the header names	13
 refusals the routes declare of their own	177
 refusals the shipped routes were seen to give	255
 routes the document describes	118
-rows compared against the load and save pass	399
+rows compared against the load and save pass	398
 rows of the theme struct	26
 rows this build links	627
 rows whose value is not in the settings file	55
