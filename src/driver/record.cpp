@@ -50,6 +50,7 @@
 #include <system/fsmounter.h>
 #include <system/helpers.h>
 #include <system/hddstat.h>
+#include <system/recordname.h>
 #include <system/rootdisk.h>
 
 #include <driver/display.h>
@@ -1097,79 +1098,68 @@ static record_error_msg_t recordingDirectory(const std::string &dir, bool timer)
 
 record_error_msg_t CRecordInstance::MakeFileName(CZapitChannel * channel)
 {
-	std::string ext_channel_name;
-	unsigned int pos;
+	std::string dir = Directory;
 
 	/* recording_id is the timer's event id, and 0 for a recording started by
 	   hand; a timer waits for its own folder only, the fallback is asked once */
-	record_error_msg_t usable = recordingDirectory(Directory, recording_id != 0);
+	record_error_msg_t usable = recordingDirectory(dir, recording_id != 0);
 	if (usable != RECORD_OK) {
 		/* check if Directory and network_nfs_recordingdir the same */
-		if(g_settings.network_nfs_recordingdir != Directory) {
+		if(g_settings.network_nfs_recordingdir != dir) {
 			/* not the same, check network_nfs_recordingdir and return error if not ok */
 			usable = recordingDirectory(g_settings.network_nfs_recordingdir, false);
 			if (usable != RECORD_OK)
 				return usable;
 			/* fallback to g_settings.network_nfs_recordingdir */
-			Directory = g_settings.network_nfs_recordingdir;
+			dir = g_settings.network_nfs_recordingdir;
 		}else{
 			return usable;
 		}
 	}
 
-	// Create filename for recording
-	pos = Directory.size();
-	strcpy(filename, Directory.c_str());
+	recordname::Parts parts;
+	parts.dir = dir;
+	parts.channel = channel->getName();
+	parts.utf8 = g_settings.filesystem_is_utf8;
+	parts.want_folder = !autoshift && g_settings.recording_save_in_channeldir;
 
-	if ((pos == 0) || (filename[pos - 1] != '/')) {
-		filename[pos] = '/';
-		pos++;
-		filename[pos] = '\0';
-	}
-	pos = strlen(filename);
-
-	ext_channel_name = channel->getName();
-
-	if (!(ext_channel_name.empty())) {
-		strcpy(&(filename[pos]), UTF8_TO_FILESYSTEM_ENCODING(ext_channel_name.c_str()));
-		ZapitTools::replace_char(&filename[pos]);
-
-		if (!autoshift && g_settings.recording_save_in_channeldir) {
-			struct stat statInfo;
-			int res = stat(filename,&statInfo);
-			if (res == -1) {
-				if (errno == ENOENT) {
-					res = safe_mkdir(filename);
-					if (res == 0)
-						strncat(filename,"/",FILENAMEBUFFERSIZE - strlen(filename) -1);
-					else
-						perror("[vcrcontrol] mkdir");
-				} else
-					perror("[vcrcontrol] stat");
-			} else
-				// directory exists
-				strncat(filename,"/",FILENAMEBUFFERSIZE - strlen(filename)-1);
-		} else
-			strncat(filename, "_",FILENAMEBUFFERSIZE - strlen(filename)-1);
+	if (parts.want_folder) {
+		const std::string folder = recordname::channelFolder(parts.channel, parts.utf8);
+		if (!folder.empty()) {
+			const std::string path = recordname::join(dir, folder);
+			parts.folder_made = recordname::makeFolder(path);
+			if (!parts.folder_made)
+				printf("[record] no channel folder %s, recording into %s\n", path.c_str(), dir.c_str());
+		}
 	}
 
-	pos = strlen(filename) - ((!autoshift && g_settings.recording_save_in_channeldir) ? 0 : (ext_channel_name.length() /*remove last "_"*/ +1));
+	parts.stem = g_settings.recording_filename_template;
+	MakeExtFileName(channel, parts.stem);
 
-	std::string ext_file_name = g_settings.recording_filename_template;
-	MakeExtFileName(channel, ext_file_name);
-	strcpy(&(filename[pos]), UTF8_TO_FILESYSTEM_ENCODING(ext_file_name.c_str()));
+	/* Directory and filename keep what they hold unless a name was made.
+	   The path is made without "_temp" first: a name a recording already
+	   has is numbered, then a timeshift file gets "_temp" behind it. */
+	parts.temp = false;
+	std::string path = recordname::recordingPath(parts, FILENAMEBUFFERSIZE);
+	if (path.empty()) {
+		printf("[record] the file name of the recording in %s does not fit %d bytes\n", dir.c_str(), FILENAMEBUFFERSIZE);
+		return RECORD_INVALID_DIRECTORY;
+	}
 
 	// auto change record filename
-	std::string tsfile = std::string(filename) + ".ts";
+	std::string tsfile = path + ".ts";
 	if (access(tsfile, F_OK) == 0) {
 		printf("CRecordInstance::%s: ts file already found: %s\n", __func__, tsfile.c_str());
-		char newname[FILENAMEBUFFERSIZE] = {0};
 		bool changed = false;
 		for (unsigned int i = 2; i < 1000; i++) {
-			snprintf(newname, sizeof(newname), "%s_%03d", filename, i);
-			tsfile = std::string(newname) + ".ts";
+			char number[8];
+			snprintf(number, sizeof(number), "_%03u", i);
+			const std::string newname = path + number;
+			if (newname.size() + 1 > (size_t) FILENAMEBUFFERSIZE)
+				break;
+			tsfile = newname + ".ts";
 			if (access(tsfile, F_OK) != 0) {
-				snprintf(filename, sizeof(filename), "%s", newname);
+				path = newname;
 				changed = true;
 				printf("CRecordInstance::%s: ts file changed to: %s\n", __func__, tsfile.c_str());
 				break;
@@ -1179,8 +1169,11 @@ record_error_msg_t CRecordInstance::MakeFileName(CZapitChannel * channel)
 			printf("CRecordInstance::%s: can't change ts file: %s\n", __func__, tsfile.c_str());
 	}
 
-	if(autoshift)
-		strncat(filename, "_temp",FILENAMEBUFFERSIZE - strlen(filename)-1);
+	if (autoshift)
+		path += std::string("_temp").substr(0, (size_t) FILENAMEBUFFERSIZE - 1 - path.size());
+
+	Directory = dir;
+	memcpy(filename, path.c_str(), path.size() + 1);
 
 	return RECORD_OK;
 }
@@ -1200,46 +1193,23 @@ void CRecordInstance::MakeExtFileName(CZapitChannel * channel, std::string &File
 	char buf[256];
 
 	// %C == channel, %T == title, %I == info1, %d == date, %t == time_t
-	if (FilenameTemplate.empty())
-		FilenameTemplate = "%C_%T_%d_%t";
-
 	time_t t = time(NULL);
 	strftime(buf,sizeof(buf),"%Y%m%d",localtime(&t));
-	StringReplace(FilenameTemplate,"%d",buf);
+	const std::string date = buf;
 
 	strftime(buf,sizeof(buf),"%H%M%S",localtime(&t));
-	StringReplace(FilenameTemplate,"%t",buf);
+	const std::string clock = buf;
 
-	std::string channel_name = channel->getName();
-	if (!(channel_name.empty())) {
-		snprintf(buf, sizeof(buf),"%s", UTF8_TO_FILESYSTEM_ENCODING(channel_name.c_str()));
-		ZapitTools::replace_char(buf);
-		StringReplace(FilenameTemplate,"%C",buf);
-	}
-	else
-		StringReplace(FilenameTemplate,"%C","no_channel");
-
+	std::string title;
+	std::string info;
 	CShortEPGData epgdata;
 	if(CEitManager::getInstance()->getEPGidShort(epg_id, &epgdata)) {
-		if (!(epgdata.title.empty())) {
-			snprintf(buf, sizeof(buf),"%s", epgdata.title.c_str());
-			ZapitTools::replace_char(buf);
-			StringReplace(FilenameTemplate,"%T",buf);
-		}
-		else
-			StringReplace(FilenameTemplate,"%T","no_title");
-
-		if (!(epgdata.info1.empty())) {
-			snprintf(buf, sizeof(buf),"%s", epgdata.info1.c_str());
-			ZapitTools::replace_char(buf);
-			StringReplace(FilenameTemplate,"%I",buf);
-		}
-		else
-			StringReplace(FilenameTemplate,"%I","no_info");
-	} else {
-		StringReplace(FilenameTemplate,"%T","no_title");
-		StringReplace(FilenameTemplate,"%I","no_info");
+		title = epgdata.title;
+		info = epgdata.info1;
 	}
+
+	FilenameTemplate = recordname::expand(recordname::defaultTemplate(FilenameTemplate),
+		channel->getName(), title, info, date, clock, g_settings.filesystem_is_utf8);
 }
 
 void CRecordInstance::GetRecordString(std::string &str, std::string &dur)
