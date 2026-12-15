@@ -264,7 +264,10 @@ struct NeutrinoStandby
 	enum
 	{
 		// The television keeps its power state for this one change.
-		leave_tv = 1
+		leave_tv = 1,
+		/* leave_tv, posted for the television's CEC sleep request:
+		   the standby asks again whether the request holds. */
+		tv_sleep = 2
 	};
 
 	// The word an event body carries over the event socket: one byte, or none.

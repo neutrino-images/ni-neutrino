@@ -3679,6 +3679,15 @@ static bool cecRequestHolds(int event)
 	return false;
 }
 
+/* Whether the box follows the television to standby. Asked when the request
+   comes and again when the standby it posted comes, which may have waited
+   meanwhile, held back by a bouquet editor among others. */
+static bool cecSleepFollowed()
+{
+	return g_settings.hdmi_cec_mode != VIDEO_HDMI_CEC_MODE_OFF && g_settings.hdmi_cec_sleep
+		&& cecRequestHolds(VIDEO_HDMI_CEC_EVENT_SLEEP);
+}
+
 /* The same on the main loop, which changes the CEC settings. Standby changes
    the way the remote's power key makes it, the television kept as it is, as
    it made the change itself. Going to standby is not refused while a plugin
@@ -3702,10 +3711,11 @@ static int cecRequest(int event)
 			}
 			break;
 		case VIDEO_HDMI_CEC_EVENT_SLEEP:
-			if (g_settings.hdmi_cec_sleep && cecRequestHolds(event))
+			if (cecSleepFollowed())
 			{
 				printf("[neutrino] CEC: the television switched away or went to standby, going to standby\n");
-				g_RCInput->postMsg(NeutrinoMessages::STANDBY_ON, NeutrinoStandby::leave_tv);
+				// marked as the television's, so that the standby asks again
+				g_RCInput->postMsg(NeutrinoMessages::STANDBY_ON, NeutrinoStandby::tv_sleep);
 				// open windows close first, as for the power key
 				return messages_return::cancel_all | messages_return::handled;
 			}
@@ -5908,8 +5918,12 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 		return messages_return::handled;
 	}
 	else if( msg == NeutrinoMessages::STANDBY_ON ) {
+#if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
+		if (data == NeutrinoStandby::tv_sleep && !cecSleepFollowed())
+			return messages_return::handled;
+#endif
 		if( mode != NeutrinoModes::mode_standby ) {
-			standbyMode( true, false, data == NeutrinoStandby::leave_tv );
+			standbyMode( true, false, data == NeutrinoStandby::leave_tv || data == NeutrinoStandby::tv_sleep );
 		}
 		g_RCInput->clearRCMsg();
 		return messages_return::handled;
