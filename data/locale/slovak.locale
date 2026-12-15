@@ -339,7 +339,7 @@ channellist.show_res_icon Signalizovať rozlíšenie
 channellist.since odkedy
 channellist.start spustenia
 ci.check_live_slot Skontrolujte CI-slot pre použitie živej TV
-ci.clock CI taktovanie (MHz)
+ci.clock CI taktovanie
 ci.clock_extra_high extra vysoký
 ci.clock_high vysoký
 ci.clock_normal normálny
@@ -3060,6 +3060,7 @@ unit.decimal .
 unit.long.years roky
 unit.short.hour h
 unit.short.megabyte MB
+unit.short.megahertz MHz
 unit.short.millisecond ms
 unit.short.minute min
 unit.short.percent %

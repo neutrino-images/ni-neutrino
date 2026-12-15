@@ -3131,6 +3131,7 @@ const char * locale_real_names[] =
 	"unit.long.years",
 	"unit.short.hour",
 	"unit.short.megabyte",
+	"unit.short.megahertz",
 	"unit.short.millisecond",
 	"unit.short.minute",
 	"unit.short.percent",

@@ -339,7 +339,7 @@ channellist.show_res_icon (((T))) Auflösung signalisieren
 channellist.since sinds
 channellist.start start tijd
 ci.check_live_slot (((T))) CI-Slot auf Live-TV Nutzung prüfen
-ci.clock CI kloksnelheid (Mhz)
+ci.clock CI kloksnelheid
 ci.clock_extra_high (((T))) extra hoch
 ci.clock_high (((T))) hoch
 ci.clock_normal (((T))) normal
@@ -3060,6 +3060,7 @@ unit.decimal .
 unit.long.years jaren
 unit.short.hour h
 unit.short.megabyte MB
+unit.short.megahertz MHz
 unit.short.millisecond ms
 unit.short.minute min
 unit.short.percent %

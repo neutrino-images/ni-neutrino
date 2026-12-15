@@ -959,6 +959,13 @@ TEST_CASE("every number row that shows a unit says which, and nothing else carri
 		{ "recording_bufsize", "unit.short.megabyte" },
 		{ "recording_bufsize_dmx", "unit.short.megabyte" },
 #endif
+		// The CI clock, where it is a number and not the named steps of ARM and MIPS.
+#if !HAVE_ARM_HARDWARE && !HAVE_MIPS_HARDWARE
+		{ "ci_clock_0", "unit.short.megahertz" },
+		{ "ci_clock_1", "unit.short.megahertz" },
+		{ "ci_clock_2", "unit.short.megahertz" },
+		{ "ci_clock_3", "unit.short.megahertz" },
+#endif
 		{ "zapto_pre_time", "unit.short.minute" },
 		{ "record_safety_time_before", "unit.short.minute" },
 		{ "record_safety_time_after", "unit.short.minute" },

@@ -1006,6 +1006,7 @@ constexpr Descriptor kElements[] =
 		.label("ci.clock")
 		.range(6, 12)
 		.defaultValue(9)
+		.unit("unit.short.megahertz")
 		.availableIf(&ciSlotFittedAt<0>)
 		.field(COREAPI_ELEMENT_FIELD(ci_clock, 0)),
 #endif
@@ -1023,6 +1024,7 @@ constexpr Descriptor kElements[] =
 		.label("ci.clock")
 		.range(6, 12)
 		.defaultValue(9)
+		.unit("unit.short.megahertz")
 		.availableIf(&ciSlotFittedAt<1>)
 		.field(COREAPI_ELEMENT_FIELD(ci_clock, 1)),
 #endif
@@ -1040,6 +1042,7 @@ constexpr Descriptor kElements[] =
 		.label("ci.clock")
 		.range(6, 12)
 		.defaultValue(9)
+		.unit("unit.short.megahertz")
 		.availableIf(&ciSlotFittedAt<2>)
 		.field(COREAPI_ELEMENT_FIELD(ci_clock, 2)),
 #endif
@@ -1057,6 +1060,7 @@ constexpr Descriptor kElements[] =
 		.label("ci.clock")
 		.range(6, 12)
 		.defaultValue(9)
+		.unit("unit.short.megahertz")
 		.availableIf(&ciSlotFittedAt<3>)
 		.field(COREAPI_ELEMENT_FIELD(ci_clock, 3)),
 #endif

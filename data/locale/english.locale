@@ -263,10 +263,10 @@ buildinfo.compiler_flags Compiler flags
 buildinfo.creator Creator
 buildinfo.kernel Kernel version
 buildinfo.menu Build information
-ca_init active CA-System
-ca_init_0 Conax-Card
+ca_init Active CA system
+ca_init_0 Conax card
 ca_init_1 CI module
-ca_init_2 Conax-Card and CI module
+ca_init_2 Conax card and CI module
 cablesetup.provider Cable provider
 camd_control Camd control
 camd_item_cccam_hint CCcam - Softcam
@@ -344,13 +344,13 @@ channellist.show_infobox Show bottom infobox
 channellist.show_res_icon Signalize resolution
 channellist.since since
 channellist.start starts
-ci.check_live_slot Check CI-slot for live-tv use
-ci.clock CI clock (Mhz)
+ci.check_live_slot Check CI slot for live TV use
+ci.clock CI clock
 ci.clock_extra_high extra high
 ci.clock_high high
 ci.clock_normal normal
 ci.delay DVB-CI delay
-ci.empty No CAM in slot
+ci.empty No CI module in slot
 ci.ignore_msg Ignore CA messages
 ci.init_failed CAM init failed
 ci.init_ok CAM init complete
@@ -360,7 +360,7 @@ ci.mode_0 allowed
 ci.mode_1 same transponder only
 ci.mode_2 not allowed
 ci.op Operator profiles
-ci.rec_zapto Zap when recording needs CAM
+ci.rec_zapto Zap when a recording needs the CI module
 ci.removed CAM removed from slot
 ci.reset Reset
 ci.reset_standby Reset after standby
@@ -3104,6 +3104,7 @@ unit.decimal .
 unit.long.years years
 unit.short.hour h
 unit.short.megabyte MB
+unit.short.megahertz MHz
 unit.short.millisecond ms
 unit.short.minute min
 unit.short.percent %
