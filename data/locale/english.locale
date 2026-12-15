@@ -1439,7 +1439,7 @@ menu.hint_channellist_show_infobox Show or hide bottom infobox of channellist
 menu.hint_channellist_show_res_icon Show or hide the icon to signalize resolution
 menu.hint_channellogos_setup Configure global channel logos options
 menu.hint_channels Open channel list
-menu.hint_ci Conditional access menu\nto setup your CI CAM or embeded Conax card
+menu.hint_ci Conditional access menu\nto set up your CI module or embedded Conax card
 menu.hint_ci_mode A CI module often descrambles one channel only. Applies to channels with 'Enable CI': a switch during a CI recording, a stream beside the CI channel on screen
 menu.hint_clock_background Show clock with theme's background color
 menu.hint_clock_mode Switch clock on or off
