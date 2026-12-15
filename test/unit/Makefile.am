@@ -235,6 +235,7 @@ coreapi_tests_SOURCES = \
 	gui/test_settingactive.cpp \
 	gui/test_settingfollow.cpp \
 	gui/test_yaftreap.cpp \
+	gui/test_ccpicturesize.cpp \
 	eitd/test_dvbstring.cpp \
 	httpd/test_server.cpp \
 	support/test_httpclient.cpp \
@@ -323,6 +324,8 @@ coreapi_tests_SOURCES = \
 # edvbstring.o is the conversion of DVB text to UTF-8, plain code over its own
 # tables, linked likewise. Where the Freesat guide is built in, it calls the
 # decoder in SIutils.o, which needs nothing but the C library either.
+# cc_picture_size.o gives the size a picture component takes and needs
+# nothing; it is linked alone, as the components around it are not.
 # helpers.o carries the spawn helper the shipped program uses, so the case that
 # pins what it does with an ampersand drives that object and not a copy. debug.o,
 # the json archive and the network library are what it needs besides;
@@ -360,6 +363,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/system/remotetimer.o \
 	$(top_builddir)/src/system/recordname.o \
 	$(top_builddir)/src/gui/widget/yaft/reap.o \
+	$(top_builddir)/src/gui/components/cc_picture_size.o \
 	$(top_builddir)/src/eitd/edvbstring.o \
 	$(top_builddir)/src/eitd/SIutils.o \
 	$(top_builddir)/src/timerd/timerwake.o \
