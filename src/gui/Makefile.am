@@ -40,7 +40,7 @@ check-scriptapi:
 
 all-local: check-scriptapi
 
-SUBDIRS = bedit components moviebrowser moviedb widget
+SUBDIRS = bedit components moviebrowser moviedb opkg widget
 
 if ENABLE_LUA
 SUBDIRS += lua
@@ -169,14 +169,8 @@ libneutrino_gui_a_SOURCES += \
 endif
 endif
 
-# used by opkg_manager.cpp, but built in every configuration: the unit tests
-# link it
-libneutrino_gui_a_SOURCES += \
-	opkg_deps.cpp
-
 if ENABLE_PKG_MANAGEMENT
 libneutrino_gui_a_SOURCES += \
-	opkg_manager.cpp \
 	update_check_packages.cpp
 endif
 
