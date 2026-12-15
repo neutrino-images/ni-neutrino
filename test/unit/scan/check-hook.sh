@@ -384,7 +384,7 @@ reachable() {
 			bad = ""
 			for (m = 1; m <= count; m++) {
 				if (pos < cstart[m] || pos >= cend[m]) continue
-				bad = bad (bad == "" ? "" : ",") ckind[m]
+				bad = bad (bad == "" ? "" : ", ") ckind[m]
 			}
 			print pos "\t" bad
 		}
@@ -396,7 +396,7 @@ wline=$(printf '%s\n' "$result" | cut -f1)
 wbad=$(printf '%s\n' "$result" | cut -f2)
 [ "$wline" -ne 0 ] || { echo "nothing starts the web server in $FILE" >&2; exit 1; }
 [ -z "$wbad" ] || {
-	echo "the web server's start in $FILE is enclosed by a $wbad the source never enters: it is never started" >&2
+	echo "the web server's start in $FILE is not certain to run exactly once; it stands inside: $wbad" >&2
 	exit 1
 }
 
@@ -407,7 +407,7 @@ for name in $WIRING; do
 
 	[ "$iline" -ne 0 ] || { echo "no $name(...); reachable in CNeutrinoApp::run in $FILE" >&2; exit 1; }
 	[ -z "$ibad" ] || {
-		echo "$name(...); in CNeutrinoApp::run in $FILE is enclosed by a $ibad the source never enters: the call stays in the file and never runs" >&2
+		echo "$name(...); in CNeutrinoApp::run in $FILE is not certain to run exactly once; it stands inside: $ibad" >&2
 		exit 1
 	}
 
@@ -431,7 +431,7 @@ mline=$(printf '%s\n' "$result" | cut -f1)
 mbad=$(printf '%s\n' "$result" | cut -f2)
 [ "$mline" -ne 0 ] || { echo "nothing migrates the old server's configuration in $FILE" >&2; exit 1; }
 [ -z "$mbad" ] || {
-	echo "the migration in $FILE is enclosed by a $mbad the source never enters: it never runs" >&2
+	echo "the migration in $FILE is not certain to run exactly once; it stands inside: $mbad" >&2
 	exit 1
 }
 
@@ -440,7 +440,7 @@ lline=$(printf '%s\n' "$result" | cut -f1)
 lbad=$(printf '%s\n' "$result" | cut -f2)
 [ "$lline" -ne 0 ] || { echo "nothing reads the new web server's configuration in $FILE" >&2; exit 1; }
 [ -z "$lbad" ] || {
-	echo "the read of the new web server's configuration in $FILE is enclosed by a $lbad the source never enters: it never runs" >&2
+	echo "the read of the new web server's configuration in $FILE is not certain to run exactly once; it stands inside: $lbad" >&2
 	exit 1
 }
 
