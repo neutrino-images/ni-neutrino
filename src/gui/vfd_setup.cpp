@@ -202,6 +202,14 @@ int CVfdSetup::showSetup()
 	int initial_count = vfds->getItemsCount();
 
 	CMenuForwarder *mf;
+#ifdef ENABLE_LCD
+	/* an option does not own its change observer; these live until the
+	   menu is deleted */
+	CLCDNotifier lcdInverseNotifier("lcd_inverse");
+#if 0
+	CLCDNotifier lcdPowerNotifier("lcd_power");
+#endif
+#endif
 
 	// led menu
 	if (coreapi::hasLedMenu())
@@ -239,11 +247,11 @@ int CVfdSetup::showSetup()
 		CMenuOptionChooser *oj;
 #if 0
 		// option power
-		oj = new CMenuOptionChooser("Power LCD"/*LOCALE_LCDMENU_POWER*/, &g_settings.lcd_setting[SNeutrinoSettings::LCD_POWER], OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, true, new CLCDNotifier("lcd_power"), CRCInput::RC_nokey);
+		oj = new CMenuOptionChooser("Power LCD"/*LOCALE_LCDMENU_POWER*/, &g_settings.lcd_setting[SNeutrinoSettings::LCD_POWER], OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, true, &lcdPowerNotifier, CRCInput::RC_nokey);
 		vfds->addItem(oj);
 #endif
 		// option invert
-		oj = new CMenuOptionChooser("Invert LCD"/*LOCALE_LCDMENU_INVERSE*/, &g_settings.lcd_setting[SNeutrinoSettings::LCD_INVERSE], OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, true, new CLCDNotifier("lcd_inverse"), CRCInput::RC_nokey);
+		oj = new CMenuOptionChooser("Invert LCD"/*LOCALE_LCDMENU_INVERSE*/, &g_settings.lcd_setting[SNeutrinoSettings::LCD_INVERSE], OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, true, &lcdInverseNotifier, CRCInput::RC_nokey);
 		vfds->addItem(oj);
 #endif
 		if (g_info.hw_caps->display_has_statusline)
