@@ -419,6 +419,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-erase-decrement.sh \
 	scan/check-script-screenshot.sh \
 	scan/check-listed-guides.sh \
 	scan/check-timer-stop-saved.sh \
@@ -639,6 +640,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-erase-decrement \
 	scan-script-screenshot \
 	scan-listed-guides \
 	scan-timer-stop-saved \
@@ -854,6 +856,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-erase-decrement:
+	@$(SHELL) $(srcdir)/scan/check-erase-decrement.sh $(top_srcdir)
 
 scan-script-screenshot:
 	@$(SHELL) $(srcdir)/scan/check-script-screenshot.sh $(top_srcdir)
