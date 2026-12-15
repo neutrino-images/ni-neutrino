@@ -956,6 +956,8 @@ int CMenuWidget::exec(CMenuTarget* parent, const std::string &)
 			std::map<neutrino_msg_t, keyAction>::iterator it = keyActionMap.find(msg);
 			if (it != keyActionMap.end()) {
 				fader.StopFade();
+				// an exit that still faded out is called off
+				no_action = false;
 				int rv;
 				{
 					WaitingMenu busy(NULL);
@@ -1118,6 +1120,7 @@ int CMenuWidget::exec(CMenuTarget* parent, const std::string &)
 					}
 					if (msg == CRCInput::RC_left && g_settings.menu_left_exit &&
 						!item->isMenueOptionChooser()) {
+						no_action = true;
 						msg = CRCInput::RC_timeout;
 						break;
 					}
@@ -1125,6 +1128,8 @@ int CMenuWidget::exec(CMenuTarget* parent, const std::string &)
 						break;
 					item->msg = msg;
 					fader.StopFade();
+					// an exit that still faded out is called off
+					no_action = false;
 					int rv;
 					{
 						WaitingMenu busy(NULL);
