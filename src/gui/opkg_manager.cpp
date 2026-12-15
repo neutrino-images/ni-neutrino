@@ -33,6 +33,7 @@
 #endif
 
 #include "opkg_manager.h"
+#include "opkg_deps.h"
 #include "widget/termwindow.h"
 /* hack, so we don't have to change all code below */
 #define CShellWindow CTermWindow
@@ -235,11 +236,7 @@ int COPKGManager::exec(CMenuTarget* parent, const string &actionKey)
 			   would find it up to date and leave it. Installing it again
 			   from the file is what the user asks for then, and there is
 			   no other way for a package that is in no feed. */
-			if (!installPackage(package, "--force-reinstall"))
-				showError(g_Locale->getText(LOCALE_OPKG_FAILURE_INSTALL), NULL, package);
-				/* errno is never set properly, the string is totally useless.
-				showError(g_Locale->getText(LOCALE_OPKG_FAILURE_INSTALL), strerror(errno), package);
-				 */
+			installPackage(package, "--force-reinstall");
 
 			/* The setting this points at is copied by a request answered on
 			   another thread, so it is written under the lock those reads
@@ -1642,6 +1639,33 @@ void COPKGManager::showError(const char* local_msg, char* err_message, const str
 		DisplayErrorMessage(msg.c_str());
 }
 
+bool COPKGManager::showUnsatisfiedDeps(const string &pkg_name, const string &opts)
+{
+	loadBox->setMsgText(LOCALE_OPKG_MESSAGEBOX_PLEASE_WAIT);
+	loadBox->paint();
+	string output;
+	const int status = readCommand(pm_cmd[CMD_INSTALL] + "--noaction" + opts + pkg_name + " 2>&1", output);
+	loadBox->hide();
+
+	const opkgdeps::Unsatisfied deps = opkgdeps::unsatisfied(output);
+	if (status == 0 || deps.missing.empty())
+		return false;
+
+	string names, missing;
+	for (size_t i = 0; i < deps.packages.size(); i++)
+		names += (i ? ", " : "") + deps.packages[i];
+	for (size_t i = 0; i < deps.missing.size(); i++)
+		missing += (i ? ", " : "") + deps.missing[i];
+
+	/* shown whatever silent says: an install runs only on the user's
+	   request */
+	const string info = g_Locale->getText(LOCALE_OPKG_MESSAGEBOX_INSTALL_MISSING);
+	vector<char> text(info.size() + names.size() + missing.size() + 1);
+	snprintf(text.data(), text.size(), info.c_str(), names.c_str(), missing.c_str());
+	DisplayErrorMessage(text.data());
+	return true;
+}
+
 bool COPKGManager::installPackage(const string &pkg_name, string options, bool force_configure)
 {
 	string opts = " " + options + " ";
@@ -1649,6 +1673,18 @@ bool COPKGManager::installPackage(const string &pkg_name, string options, bool f
 	int r = execCmd(pm_cmd[CMD_INSTALL] + opts + pkg_name, CShellWindow::VERBOSE | CShellWindow::ACKNOWLEDGE_EVENT | CShellWindow::ACKNOWLEDGE);
 	if (r)
 	{
+		/* The exit status does not tell why opkg failed. The text of the
+		   window shows whether it reported unsatisfied dependencies, but
+		   not the list itself reliably: the terminal shows a tab as a
+		   space and breaks the first line at the width of the window,
+		   which can fall in the package name the report line ends with.
+		   A dry run with the same options gives the report as opkg writes
+		   it. It runs only after such a report: with --force-reinstall,
+		   opkg fetches a package from the feed even in a dry run. */
+		if (opkgdeps::reported(terminal_str) && showUnsatisfiedDeps(pkg_name, opts))
+			return false;
+
+		bool done = false;
 		switch(r)
 		{
 			case OPKG_OUT_OF_SPACE_ERR:
@@ -1657,19 +1693,13 @@ bool COPKGManager::installPackage(const string &pkg_name, string options, bool f
 			case OPKG_DOWNLOAD_ERR:
 				DisplayErrorMessage("Can't download package. Check network!");
 				break;
-			case OPKG_UNSATISFIED_DEPS_ERR:
-			{
-				int msgRet = ShowMsg("Installation", "Unsatisfied deps while installation! Try to repeat to force dependencies!", CMsgBox::mbrCancel, CMsgBox::mbYes | CMsgBox::mbNo, NULL, 600, -1);
-				if (msgRet == CMsgBox::mbrYes)
-					return installPackage(pkg_name, options + " --force-depends");
-				break;
-			}
 			default:
 				showError(g_Locale->getText(LOCALE_OPKG_FAILURE_INSTALL), NULL, pm_cmd[CMD_INSTALL] + opts + pkg_name);
 				/* errno / strerror considered useless here
 				showError(g_Locale->getText(LOCALE_OPKG_FAILURE_INSTALL), strerror(errno), pm_cmd[CMD_INSTALL] + opts + pkg_name);
 					*/
 		}
+		return done;
 	}
 	else
 	{
