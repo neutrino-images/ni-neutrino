@@ -434,6 +434,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-script-text-chars.sh \
 	scan/check-lua-lookup-defaults.sh \
 	scan/check-locale-work.sh \
 	scan/check-button-label-defaults.sh \
@@ -661,6 +662,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-script-text-chars \
 	scan-lua-lookup-defaults \
 	scan-locale-work \
 	scan-button-label-defaults \
@@ -882,6 +884,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-script-text-chars:
+	@$(SHELL) $(srcdir)/scan/check-script-text-chars.sh $(top_srcdir)
 
 scan-lua-lookup-defaults:
 	@$(SHELL) $(srcdir)/scan/check-lua-lookup-defaults.sh $(top_srcdir)
