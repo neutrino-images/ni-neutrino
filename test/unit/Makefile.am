@@ -447,6 +447,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-lua-row-icon.sh \
 	scan/check-python-error-kept.sh \
 	scan/check-python-parse-types.sh \
 	scan/check-python-call-args.sh \
@@ -678,6 +679,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-lua-row-icon \
 	scan-python-error-kept \
 	scan-python-parse-types \
 	scan-python-call-args \
@@ -903,6 +905,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-lua-row-icon:
+	@$(SHELL) $(srcdir)/scan/check-lua-row-icon.sh $(top_srcdir)
 
 scan-python-error-kept:
 	@$(SHELL) $(srcdir)/scan/check-python-error-kept.sh $(top_srcdir)
