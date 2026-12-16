@@ -134,6 +134,17 @@ UPNP_TESTS = $(UPNP_TEST_SOURCES)
 UPNP_LIBS = $(top_builddir)/lib/libupnpclient/libupnpclient.a
 endif
 
+# The Python binding is only built with --enable-python. Its argument
+# readers use nothing but the interpreter.
+PYTHON_TEST_SOURCES = \
+	gui/python/test_pyargs.cpp
+
+if ENABLE_PYTHON
+PYTHON_TESTS = $(PYTHON_TEST_SOURCES)
+PYTHON_TEST_LIBS = $(top_builddir)/src/gui/python/pyargs.o $(PYTHON_LIBS)
+AM_CPPFLAGS += $(PYTHON_CFLAGS)
+endif
+
 if ENABLE_MCP
 MCP_TESTS = $(MCP_TEST_SOURCES)
 AM_CPPFLAGS += -DCOREAPI_COUNTS_OVERLAY='"$(srcdir)/support/counts-mcp.txt"'
@@ -283,6 +294,7 @@ coreapi_tests_SOURCES = \
 	coreapi/test_settingsfields.cpp \
 	coreapi/test_keyscolors.cpp \
 	coreapi/test_settingselements.cpp \
+	$(PYTHON_TESTS) \
 	support/test_counts.cpp \
 	support/shape.cpp \
 	support/shape.h \
@@ -361,6 +373,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/httpd/libhttpd.a \
 	$(top_builddir)/src/coreapi/libcoreapi.a \
 	$(UPNP_LIBS) \
+	$(PYTHON_TEST_LIBS) \
 	$(top_builddir)/lib/xmltree/libxmltree.a \
 	$(top_builddir)/src/system/helpers.o \
 	$(top_builddir)/src/system/httptool.o \
@@ -434,6 +447,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
 	scan/check-webtv-age.sh \
+	scan/check-python-call-args.sh \
 	scan/check-script-text-chars.sh \
 	scan/check-lua-lookup-defaults.sh \
 	scan/check-locale-work.sh \
@@ -662,6 +676,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-python-call-args \
 	scan-script-text-chars \
 	scan-lua-lookup-defaults \
 	scan-locale-work \
@@ -719,7 +734,7 @@ scan-sources:
 		case " $(MCP_TEST_SOURCES) " in *" $$f "*) ;; *) echo $$f;; esac; done`; \
 	test -z "$$stray" || { echo "not in MCP_TEST_SOURCES: $$stray" >&2; exit 1; }
 	@orphan=`cd $(srcdir) && find . -name 'test_*.cpp' | sed 's|^\./||' | sort | while read f; do \
-		case " $(coreapi_tests_SOURCES) $(MCP_TEST_SOURCES) $(UPNP_TEST_SOURCES) " in *" $$f "*) ;; *) echo $$f;; esac; done`; \
+		case " $(coreapi_tests_SOURCES) $(MCP_TEST_SOURCES) $(UPNP_TEST_SOURCES) $(PYTHON_TEST_SOURCES) " in *" $$f "*) ;; *) echo $$f;; esac; done`; \
 	test -z "$$orphan" || { echo "not in coreapi_tests_SOURCES: $$orphan" >&2; exit 1; }
 
 scan-hook:
@@ -884,6 +899,9 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+scan-python-call-args:
+	@$(SHELL) $(srcdir)/scan/check-python-call-args.sh $(top_srcdir)
 
 scan-script-text-chars:
 	@$(SHELL) $(srcdir)/scan/check-script-text-chars.sh $(top_srcdir)
