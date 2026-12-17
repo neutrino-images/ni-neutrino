@@ -396,9 +396,7 @@ bool CFlashTool::program(const std::string &filename, int globalProgressEndErase
 		statusViewer->showLocalStatus(0);
 		statusViewer->showStatusMessageUTF(g_Locale->getText(LOCALE_FLASHUPDATE_PROGRAMMINGFLASH));
 	}
-#ifndef VFD_UPDATE
 	CVFD::getInstance()->ShowText("Write Flash");
-#endif
 
 	if ((fd = open(mtdDevice.c_str(), O_WRONLY)) < 0)
 	{
@@ -525,9 +523,7 @@ bool CFlashTool::erase(int globalProgressEnd)
 	// we're stopping daemons earlier in CFlashTool::stopDaemons()
 	//CNeutrinoApp::getInstance()->stopDaemonsForFlash();
 
-#ifndef VFD_UPDATE
 	CVFD::getInstance()->ShowText("Erase Flash");
-#endif
 
 	if (statusViewer)
 	{
