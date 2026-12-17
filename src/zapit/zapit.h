@@ -214,6 +214,7 @@ class CZapit : public OpenThreads::Thread
 		CConfigFile configfile;
 		bool current_is_nvod;
 		bool standby;
+		bool standby_epg_scan;
 		Zapit_config config;
 		CZapitSdtMonitor SdtMonitor;
 		void LoadAudioMap();
@@ -274,6 +275,10 @@ class CZapit : public OpenThreads::Thread
 
 		CZapitChannel * GetCurrentChannel();
 		t_channel_id GetCurrentChannelID() { return live_channel_id; };
+		bool isStandby() { return standby; }
+		/* in standby, before zapit's own standby: only the EPG scan uses the
+		   live tuner */
+		bool isStandbyEpgScan() { return standby_epg_scan; }
 #ifdef ENABLE_PIP
 		t_channel_id GetPipChannelID(int pip = 0) { return pip_channel_id[pip]; };
 #endif

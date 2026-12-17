@@ -1956,6 +1956,17 @@ menu.hint_timers Hinzufügen, entfernen und bearbeiten geplanter Aufnahmen oder 
 menu.hint_timezone Wählen Sie ihre Zeitzone aus
 menu.hint_tmdb_api_key Geben Sie den TMDb API Schlüssel ein. Eine leere Eingabe schaltet die TMDb-Unterstützung aus
 menu.hint_tmdb_enabled Schaltet die TMDb-Unterstützung (themoviedb.org) ein bzw. aus
+menu.hint_tunershare Tuner mit anderen Boxen im Netzwerk teilen: eigene freigeben, fremde nutzen
+menu.hint_tunershare_box Details, Kopplung und Nutzung dieser Box
+menu.hint_tunershare_client Diese Box darf Tuner dieser Box leihen; OK entzieht den Zugriff
+menu.hint_tunershare_name Unter diesem Namen sehen andere Boxen diese Box
+menu.hint_tunershare_offer Diesen Tuner anderen Boxen anbieten. Er wird nur verliehen, wenn diese Box ihn nicht selbst braucht
+menu.hint_tunershare_pair Die andere Box zeigt eine PIN auf ihrem Fernseher, die hier eingegeben wird
+menu.hint_tunershare_refresh Die Liste der Boxen im Netzwerk neu laden
+menu.hint_tunershare_share Freie Tuner gekoppelten Boxen im Netzwerk leihen; diese Box nimmt sie zurück, sobald sie sie braucht
+menu.hint_tunershare_unpair Die Kopplung mit dieser Box aufheben
+menu.hint_tunershare_use Tuner gekoppelter Boxen nutzen, wenn kein eigener Tuner den Kanal empfangen kann oder alle belegt sind
+menu.hint_tunershare_use_box Die Tuner dieser Box hier nutzen
 menu.hint_tvmode Schaltet zum TV-Modus
 menu.hint_tvradio_switch Schaltet zwischen TV- und Radio-Modus um
 menu.hint_uni_setup Konfiguration Unikabel Frequenz, Userband und Pin
@@ -3092,6 +3103,37 @@ tunersetup.power 5V-Versorgung bei DVB-T/T2 Kanälen
 tunersetup.sat Satellit (DVB-S/S2)
 tunersetup.terr Terrestrisch (DVB-T/T2)
 tunersetup.tunersetup Tunereinstellungen
+tunershare.active empfängt
+tunershare.boxes Boxen im Netzwerk
+tunershare.busy belegt
+tunershare.clients Boxen, die diese Box nutzen
+tunershare.free frei
+tunershare.head Tuner-Sharing
+tunershare.lost Tuner-Sharing: %s hat seinen Tuner zurückgenommen
+tunershare.name Name im Netzwerk
+tunershare.no_share gibt keine Tuner frei
+tunershare.no_vtuner Der Treiber dieser Box hat keine virtuellen Tuner: sie kann Tuner verleihen, aber keine fremden nutzen
+tunershare.none keine gefunden
+tunershare.not_paired nicht gekoppelt
+tunershare.offer Anbieten: Tuner
+tunershare.offline nicht erreichbar
+tunershare.pair Koppeln
+tunershare.pair_asking Frage %s an ...
+tunershare.pair_failed Kopplung fehlgeschlagen: %s
+tunershare.pair_ok Mit %s gekoppelt.
+tunershare.pair_request Tuner-Sharing: %s möchte die Tuner dieser Box nutzen. PIN: %s
+tunershare.paired gekoppelt
+tunershare.pairing_invalid Tuner-Sharing: Die Kopplung mit %s ist nicht mehr gültig, bitte neu koppeln
+tunershare.pin PIN
+tunershare.pin_hint die PIN, die die andere Box auf ihrem Fernseher zeigt
+tunershare.refresh Aktualisieren
+tunershare.remotes Genutzte Tuner anderer Boxen
+tunershare.revoke_ask Den Zugriff von %s auf die Tuner dieser Box entziehen?
+tunershare.share Tuner freigeben
+tunershare.unpair Entkoppeln
+tunershare.use Tuner anderer Boxen nutzen
+tunershare.use_box Tuner dieser Box nutzen
+tunershare.via über %s
 unicable.clash_freq Tuner %d nutzt am selben Kabel bereits die Frequenz %d MHz.\nJeder Tuner braucht ein eigenes Userband, sonst stören sich die beiden.
 unicable.clash_scr Tuner %d nutzt am selben Kabel bereits SCR %d.\nJeder Tuner braucht ein eigenes Userband, sonst stören sich die beiden.
 unicable.freq Unicable Frequenz

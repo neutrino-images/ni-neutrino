@@ -59,6 +59,7 @@
 
 #include "satconfig.h"
 #include "femanager.h"
+#include "tunershare.h"
 
 #if HAVE_CST_HARDWARE
 #include <record_cs.h>
@@ -251,6 +252,7 @@ CZapit::CZapit()
 	def_audio_mode = 0;
 	playbackStopForced = false;
 	standby = true;
+	standby_epg_scan = false;
 	event_mode = true;
 	firstzap = true;
 	playing = false;
@@ -815,6 +817,7 @@ bool CZapit::ZapIt(const t_channel_id channel_id, bool forupdate, bool startplay
 	OpenThreads::ScopedLock<OpenThreads::ReentrantMutex> _zlock(zapit_mutex);
 #endif
 	abort_zapit = 0;
+	standby_epg_scan = false;
 	if((newchannel = CServiceManager::getInstance()->FindChannel(channel_id, &current_is_nvod)) == NULL) {
 		INFO("channel_id " PRINTF_CHANNEL_ID_TYPE " not found", channel_id);
 		return false;
@@ -1350,7 +1353,7 @@ bool CZapit::ZapForEpg(const t_channel_id channel_id, bool instandby)
 			CFEManager::getInstance()->lockFrontend(pip_fe[0]);
 #endif
 	}
-	CFrontend * frontend = CFEManager::getInstance()->allocateFE(newchannel);
+	CFrontend * frontend = CFEManager::getInstance()->allocateFE(newchannel, false, true);
 
 	if (!instandby) {
 		if (!IS_WEBCHAN(live_channel_id))
@@ -1370,6 +1373,8 @@ bool CZapit::ZapForEpg(const t_channel_id channel_id, bool instandby)
 	   and break check in record code ie */
 	if (instandby)
 		live_channel_id = newchannel->getChannelID();
+	/* the live tuner serves only the EPG scan of standby now: it may be lent */
+	standby_epg_scan = instandby;
 
 	if(!TuneChannel(frontend, newchannel, transponder_change, false))
 		return false;
@@ -3828,6 +3833,8 @@ bool CZapit::Start(Z_start_arg *ZapStart_arg)
 #endif
 	started = true;
 	int ret = start();
+	/* lend tuners to other boxes in the LAN and use theirs */
+	CTunerShare::getInstance()->Start();
 	return (ret == 0);
 }
 
@@ -3835,6 +3842,7 @@ bool CZapit::Stop()
 {
 	if(!started)
 		return false;
+	CTunerShare::getInstance()->Stop();
 	pmt_stop_update_filter(&pmt_update_fd);
 	started = false;
 	int ret = join();

@@ -40,6 +40,7 @@
 #include "satconfig.h"
 #include <connection/basicserver.h>
 #include <zapit/client/msgtypes.h>
+#include <zapit/tunershare.h>
 #include <driver/abstime.h>
 #include <linux/dvb/frontend.h>
 #include <linux/dvb/version.h>
@@ -157,6 +158,7 @@ CFrontend::CFrontend(int Number, int Adapter)
 	adapter			= Adapter;
 	slave			= false; /* is set in frontend->setMasterSlave() */
 	standby			= true;
+	remote			= false;
 	locked			= false;
 	usecount		= 0;
 
@@ -202,6 +204,8 @@ CFrontend::~CFrontend(void)
 
 CFrontend::fe_open_result_t CFrontend::Open(bool init)
 {
+	if (remote)
+		return FE_OPEN_OK;
 	if(!standby)
 		return FE_OPEN_OK;
 
@@ -386,6 +390,8 @@ void CFrontend::getFEInfo(void)
 
 void CFrontend::Init(void)
 {
+	if (remote)
+		return;
 	/* if frontend was not enabled before, it might not be opened */
 	Open();
 	mutex.lock();
@@ -403,6 +409,10 @@ void CFrontend::Init(void)
 
 void CFrontend::Close(void)
 {
+	if (remote) {
+		tuned = false;
+		return;
+	}
 	if(standby)
 		return;
 
@@ -766,6 +776,8 @@ uint32_t CFrontend::getRate() const
 
 fe_status_t CFrontend::getStatus(void) const
 {
+	if (remote)
+		return CTunerShare::getInstance()->remoteActive(const_cast<CFrontend *>(this)) ? FE_HAS_LOCK : (fe_status_t)0;
 	struct dvb_frontend_event event;
 	event.status = FE_REINIT;
 	fop(ioctl, FE_READ_STATUS, &event.status);
@@ -1917,6 +1929,9 @@ bool CFrontend::setInput(CZapitChannel * channel, bool nvod)
 
 void CFrontend::setInput(t_satellite_position satellitePosition, uint32_t frequency, uint8_t polarization)
 {
+	/* the other box sets its input itself */
+	if (remote)
+		return;
 	sat_iterator_t sit = satellites.find(satellitePosition);
 
 	if (sit == satellites.end()){
@@ -2056,6 +2071,13 @@ int CFrontend::setParameters(transponder *TP, bool nowait)
 
 	/* Copy the data for local use */
 	feparams = TP->feparams;
+
+	if (remote) {
+		transponder_id_t id = currentTransponder.getTransponderId();
+		tuned = CTunerShare::getInstance()->tune(this, feparams, currentSatellitePosition,
+				GET_ORIGINAL_NETWORK_ID_FROM_TRANSPONDER_ID(id), GET_TRANSPORT_STREAM_ID_FROM_TRANSPONDER_ID(id));
+		return tuned;
+	}
 
 	if (!supportsDelivery(feparams.delsys)) {
 		printf("[fe%d/%d]: does not support delivery system %d\n", adapter, fenumber, feparams.delsys);
@@ -2342,6 +2364,11 @@ int CFrontend::driveToSatellitePosition(t_satellite_position satellitePosition, 
 	int waitForMotor = 0;
 	int new_position = 0, old_position = 0;
 	bool use_usals = 0;
+
+	if (remote) {
+		rotorSatellitePosition = satellitePosition;
+		return 0;
+	}
 
 	if (CFrontend::linked(femode) || femode == CFrontend::FE_MODE_UNUSED) {
 		rotorSatellitePosition = satellitePosition;
@@ -2719,4 +2746,21 @@ delivery_system_t CFrontend::getCurrentDeliverySystem(void)
 uint32_t CFrontend::getSupportedDeliverySystems(void) const
 {
 	return deliverySystemMask;
+}
+
+void CFrontend::setRemote(int number, uint32_t delsys_mask, fe_type_t type, const char *name)
+{
+	remote = true;
+	fd = -1;
+	fenumber = number;
+	adapter = 0;
+	standby = false;
+	tuned = false;
+	femode = FE_MODE_INDEPENDENT;
+	deliverySystemMask = delsys_mask;
+	forcedSystemMask = ALL_CABLE | ALL_TERR | ALL_SAT;
+	memset(&info, 0, sizeof(info));
+	info.type = type;
+	snprintf(info.name, sizeof(info.name), "%s", name);
+	currentTransponder.setTransponderId(0);
 }

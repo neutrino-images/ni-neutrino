@@ -34,6 +34,7 @@ libzapit_a_SOURCES = \
 	scanpmt.cpp \
 	scansdt.cpp \
 	transponder.cpp \
+	tunershare.cpp \
 	zapit.cpp
 
 if ENABLE_FASTSCAN

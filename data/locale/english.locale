@@ -1956,6 +1956,17 @@ menu.hint_timers Add/Remove/Edit scheduled\nrecording, reminders etc.
 menu.hint_timezone Select your timezone
 menu.hint_tmdb_api_key Type your TMDb API key. An empty input disables TMDb support
 menu.hint_tmdb_enabled Enable or disable TMDb support (themoviedb.org)
+menu.hint_tunershare Share tuners with other boxes in the network: lend your own, use theirs
+menu.hint_tunershare_box Details, pairing and use of this box
+menu.hint_tunershare_client This box may lease tuners of this one; OK revokes its access
+menu.hint_tunershare_name The name other boxes see this box by
+menu.hint_tunershare_offer Offer this tuner to other boxes. It is only lent while this box does not need it itself
+menu.hint_tunershare_pair The other box shows a PIN on its TV, which is entered here
+menu.hint_tunershare_refresh Reload the list of boxes in the network
+menu.hint_tunershare_share Lend free tuners to paired boxes in the network; this box takes them back as soon as it needs them
+menu.hint_tunershare_unpair Undo the pairing with this box
+menu.hint_tunershare_use Use tuners of paired boxes when no own tuner can receive a channel or all are busy
+menu.hint_tunershare_use_box Use the tuners of this box here
 menu.hint_tvmode Switch box to TV mode
 menu.hint_tvradio_switch Switches between TV and Radio mode
 menu.hint_uni_setup Configuration of unicable frequency, user band and pin
@@ -3092,6 +3103,37 @@ tunersetup.power 5V supply on DVB-T/T2 channels
 tunersetup.sat Satellite (DVB-S/S2)
 tunersetup.terr Terrestrial (DVB-T/T2)
 tunersetup.tunersetup Tuner setup
+tunershare.active receiving
+tunershare.boxes Boxes in the network
+tunershare.busy busy
+tunershare.clients Boxes using this box
+tunershare.free free
+tunershare.head Tuner sharing
+tunershare.lost Tuner sharing: %s took its tuner back
+tunershare.name Name in the network
+tunershare.no_share lends no tuners
+tunershare.no_vtuner The driver of this box has no virtual tuners: it can lend tuners but not use others'
+tunershare.none none found
+tunershare.not_paired not paired
+tunershare.offer Offer: tuner
+tunershare.offline not reachable
+tunershare.pair Pair
+tunershare.pair_asking Asking %s ...
+tunershare.pair_failed Pairing failed: %s
+tunershare.pair_ok Paired with %s.
+tunershare.pair_request Tuner sharing: %s wants to use the tuners of this box. PIN: %s
+tunershare.paired paired
+tunershare.pairing_invalid Tuner sharing: the pairing with %s is no longer valid, please pair again
+tunershare.pin PIN
+tunershare.pin_hint the PIN the other box shows on its TV
+tunershare.refresh Refresh
+tunershare.remotes Tuners of other boxes in use
+tunershare.revoke_ask Revoke the access of %s to the tuners of this box?
+tunershare.share Lend tuners
+tunershare.unpair Unpair
+tunershare.use Use tuners of other boxes
+tunershare.use_box Use the tuners of this box
+tunershare.via via %s
 unicable.clash_freq Tuner %d already uses the frequency %d MHz on the same cable.\nEvery tuner needs a user band of its own, or the two disturb each other.
 unicable.clash_scr Tuner %d already uses SCR %d on the same cable.\nEvery tuner needs a user band of its own, or the two disturb each other.
 unicable.freq Unicable Frequency

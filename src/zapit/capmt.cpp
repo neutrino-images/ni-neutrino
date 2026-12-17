@@ -24,6 +24,7 @@
 #include <stdio.h>
 /* zapit */
 #include "capmt.h"
+#include "tunershare.h"
 #include "settings.h" /* CAMD_UDS_NAME         */
 #include "getservices.h"
 #include "femanager.h"
@@ -377,6 +378,12 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 	/* FIXME until proper demux management */
 #if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
 	CFrontend *frontend = CFEManager::getInstance()->getFrontend(channel);
+	/* a channel on a tuner of another box: its virtual frontend */
+	if (!frontend || !frontend->tuned || !frontend->sameTsidOnid(channel->getTransponderId())) {
+		CFrontend *rfe = CTunerShare::getInstance()->remoteFor(channel->getTransponderId());
+		if (rfe)
+			frontend = rfe;
+	}
 #endif
 	switch (mode) {
 		case PLAY:

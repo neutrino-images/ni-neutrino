@@ -139,6 +139,8 @@ class CFrontend
 		fe_linkmap_t linkmap;
 		int fenumber;
 		bool standby;
+		/* a tuner of another box behind a virtual frontend (tunershare) */
+		bool remote;
 
 		uint32_t			deliverySystemMask;
 		uint32_t			forcedSystemMask;
@@ -168,6 +170,8 @@ class CFrontend
 		void				Init(void);
 
 		friend class CFEManager;
+		friend class CTunerShare;
+		friend struct TunerShareImpl;
 	public:
 		/* tuning finished flag */
 		bool tuned;
@@ -261,6 +265,10 @@ class CFrontend
 		void setLnbOffsets(int32_t _lnbOffsetLow, int32_t _lnbOffsetHigh, int32_t _lnbSwitch);
 		struct dvb_frontend_event getEvent(void);
 		bool				Locked() { return usecount; };
+		bool				isRemote() const { return remote; }
+		/* makes this a remote tuner on virtual frontend number: tuned by
+		   CTunerShare, no device of its own */
+		void				setRemote(int number, uint32_t delsys_mask, fe_type_t type, const char *name);
 		satellite_map_t &		getSatellites() { return satellites; }
 		void				setSatellites(satellite_map_t satmap) { satellites = satmap; }
 		int				getAdapter() const { return adapter; };

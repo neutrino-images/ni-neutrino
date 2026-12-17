@@ -116,6 +116,7 @@ class CFEManager
 		bool		getSatelliteConfig(CFrontend * fe, sat_config_t &satconfig);
 
 		bool		loopCanTune(CFrontend * fe, CZapitChannel * channel);
+		CFrontend *	findFrontend(CZapitChannel * channel, bool allow_lent);
 		void		copySettings(CFrontend * from, CFrontend * to);
 		/* A unicable setup gives each tuner an address of its own on the one
 		 * cable, so a link does not share its root's input: each of them
@@ -147,7 +148,9 @@ class CFEManager
 		CFrontend *	getLiveFE() { return livefe; };
 		void		setLiveFE(CFrontend * fe);
 
-		CFrontend *	allocateFE(CZapitChannel * channel, bool forrecord = false);
+		/* forepg: the EPG scan, which neither takes a tuner lent to another
+		   box back nor uses another box's tuners */
+		CFrontend *	allocateFE(CZapitChannel * channel, bool forrecord = false, bool forepg = false);
 
 		fe_mode_t	getMode() { return mode; };
 

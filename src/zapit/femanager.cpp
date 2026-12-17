@@ -42,6 +42,7 @@
 #include "femanager.h"
 #include "fbc.h"
 #include "capmt.h"
+#include "tunershare.h"
 #include <dmx_hal.h>
 #include <OpenThreads/ScopedLock>
 
@@ -818,6 +819,9 @@ void CFEManager::Close()
 
 	for (fe_map_iterator_t it = femap.begin(); it != femap.end(); it++) {
 		CFrontend * fe = it->second;
+		/* a tuner lent to another box stays on until it comes back */
+		if (CTunerShare::getInstance()->isLent(fe))
+			continue;
 		if(!fe->Locked())
 			fe->Close();
 		else
@@ -829,6 +833,8 @@ void CFEManager::Close()
 void CFEManager::Close(int _fe)
 {
 	CFrontend * fe = getFE(_fe);
+	if (CTunerShare::getInstance()->isLent(fe))
+		return;
 	if (!fe->Locked())
 		fe->Close();
 	else
@@ -1043,9 +1049,19 @@ bool CFEManager::loopCanTune(CFrontend * fe, CZapitChannel * channel)
 
 CFrontend * CFEManager::getFrontend(CZapitChannel * channel)
 {
-	CFrontend * retfe = NULL;
+	return findFrontend(channel, true);
+}
 
-	if (livefe && livefe->tuned && livefe->sameTsidOnid(channel->getTransponderId())) {
+/* allow_lent: an own tuner lent to another box may be taken (and is taken
+   back by the caller); without it such a tuner counts as busy */
+CFrontend * CFEManager::findFrontend(CZapitChannel * channel, bool allow_lent)
+{
+	CFrontend * retfe = NULL;
+	CTunerShare * share = CTunerShare::getInstance();
+
+	/* a remote live tuner is no shortcut: the own tuners come first */
+	if (livefe && livefe->tuned && !livefe->isRemote() && (allow_lent || !share->isLent(livefe)) &&
+	    livefe->sameTsidOnid(channel->getTransponderId())) {
 		if (!noSameFE) {
 			FEDEBUG("live fe %d on the same TP", livefe->fenumber);
 			return livefe;
@@ -1140,6 +1156,10 @@ CFrontend * CFEManager::getFrontend(CZapitChannel * channel)
 				retfe = free_frontend;
 		}
 		if (mfe->getMode() == CFrontend::FE_MODE_INDEPENDENT) {
+			if (!allow_lent && share->isLent(mfe)) {
+				FEDEBUG("frontend %d lent to another box, skipping...", mfe->fenumber);
+				continue;
+			}
 			FEDEBUG("Check fe%d: mode %d locked %d freq %d TP %" PRIx64 " - channel freq %d TP %" PRIx64, mfe->fenumber, mfe->getMode(),
 					mfe->Locked(), mfe->getFrequency(), mfe->getTsidOnid(), channel->getFreqId(), channel->getTransponderId());
 			if(mfe->Locked()) {
@@ -1217,7 +1237,7 @@ bool CFEManager::haveFreeDemux()
 }
 #endif // DYNAMIC_DEMUX
 
-CFrontend * CFEManager::allocateFE(CZapitChannel * channel, bool forrecord)
+CFrontend * CFEManager::allocateFE(CZapitChannel * channel, bool forrecord, bool forepg)
 {
 	OpenThreads::ScopedLock<OpenThreads::Mutex> m_lock(mutex);
 
@@ -1226,9 +1246,20 @@ CFrontend * CFEManager::allocateFE(CZapitChannel * channel, bool forrecord)
 
 	if (forrecord)
 		fedebug = 1;
-	CFrontend * frontend = getFrontend(channel);
+	/* own tuners first, a lent one taken back only when no other is free;
+	   the tuners of other boxes last. The EPG scan takes neither. */
+	CTunerShare * share = CTunerShare::getInstance();
+	CFrontend * frontend = findFrontend(channel, false);
+	if (!frontend && !forepg) {
+		frontend = findFrontend(channel, true);
+		if (frontend && share->isLent(frontend))
+			share->reclaim(frontend);
+	}
+	if (!frontend && !forepg)
+		frontend = share->allocateRemote(channel, livefe, forrecord);
 	if (frontend) {
-		fbcTie(frontend, channel);
+		if (!frontend->isRemote())
+			fbcTie(frontend, channel);
 #ifdef DYNAMIC_DEMUX
 		int dnum = getDemux(channel->getTransponderId(), frontend->getNumber());
 		INFO("record dyn demux: %d", dnum);
@@ -1275,6 +1306,9 @@ void CFEManager::setLiveFE(CFrontend * fe)
 	/* an automatic FBC link that live TV leaves, and nothing else holds */
 	if (oldfe && oldfe != fe)
 		fbcUntie(oldfe);
+	/* a remote tuner live TV leaves: freed on its box */
+	CTunerShare::getInstance()->releaseUnused(livefe);
+	CTunerShare::getInstance()->changed();
 #if HAVE_CST_HARDWARE
 	if(femap.size() > 1)
 #endif
@@ -1284,8 +1318,8 @@ void CFEManager::setLiveFE(CFrontend * fe)
 bool CFEManager::canTune(CZapitChannel * channel)
 {
 	fedebug = 0;
-	CFrontend * fe = getFrontend(channel);
-	return (fe != NULL);
+	CFrontend * fe = findFrontend(channel, true);
+	return (fe != NULL) || CTunerShare::getInstance()->canTuneRemote(channel);
 }
 
 CFrontend * CFEManager::getScanFrontend(t_satellite_position satellitePosition)
@@ -1327,6 +1361,9 @@ CFrontend * CFEManager::getScanFrontend(t_satellite_position satellitePosition)
 		}
 	}
 	INFO("Selected fe: %d", frontend ? frontend->fenumber : -1);
+	/* a scan needs the tuner itself */
+	if (frontend && CTunerShare::getInstance()->isLent(frontend))
+		CTunerShare::getInstance()->reclaim(frontend);
 	return frontend;
 }
 
@@ -1335,6 +1372,7 @@ bool CFEManager::lockFrontend(CFrontend * frontend, CZapitChannel * channel)
 	OpenThreads::ScopedLock<OpenThreads::Mutex> m_lock(mutex);
 	frontend->Lock();
 	have_locked = true;
+	CTunerShare::getInstance()->changed();
 
 	if (channel) {
 #ifdef DYNAMIC_DEMUX
@@ -1371,6 +1409,9 @@ bool CFEManager::unlockFrontend(CFrontend * frontend, bool unlock_demux)
 			break;
 		}
 	}
+	/* a remote tuner a recording or stream leaves: freed on its box */
+	CTunerShare::getInstance()->releaseUnused(livefe);
+	CTunerShare::getInstance()->changed();
 	return true;
 }
 
