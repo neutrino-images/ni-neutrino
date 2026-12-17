@@ -77,6 +77,7 @@
 
 #include <zapit/satconfig.h>
 #include <zapit/femanager.h>
+#include <zapit/tunershare.h>
 #include <zapit/zapit.h>
 #include <eitd/sectionsd.h>
 #include <video_hal.h>
@@ -679,6 +680,14 @@ void CInfoViewer::showTitle(CZapitChannel * channel, const bool calledFromNumZap
 			}
 			else
 				name = CServiceManager::getInstance()->GetSatelliteName(satellitePosition);
+			/* a tuner of another box: which one */
+			CFrontend *live_fe = CFEManager::getInstance()->getLiveFE();
+			if (live_fe && live_fe->isRemote() && !IS_WEBCHAN(current_channel_id)) {
+				char via[128];
+				snprintf(via, sizeof(via), g_Locale->getText(LOCALE_TUNERSHARE_VIA),
+					 CTunerShare::getInstance()->remoteBoxName(live_fe).c_str());
+				name = via;
+			}
 			int satNameWidth = g_SignalFont->getRenderWidth (name);
 			std::string satname_tmp = name;
 			if (satNameWidth > numbox_maxtxtwidth)

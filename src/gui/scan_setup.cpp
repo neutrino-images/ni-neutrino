@@ -42,6 +42,7 @@
 
 #include <gui/scan.h>
 #include <gui/scan_setup.h>
+#include <gui/tunershare_setup.h>
 #include <gui/frontend_label.h>
 #include <gui/motorcontrol.h>
 #include <gui/bedit/bouqueteditor_bouquets.h>
@@ -888,6 +889,13 @@ int CScanSetup::showScanMenuFrontendSetup()
 		}
 	}
 	addScanMenuFrontendOptions(setupMenu);
+
+	/* lend tuners to other boxes in the LAN and use theirs */
+	CTunerShareSetup tunershare_setup;
+	setupMenu->addItem(GenericMenuSeparatorLine);
+	mf = new CMenuForwarder(LOCALE_TUNERSHARE_HEAD, true, NULL, &tunershare_setup);
+	mf->setHint("", LOCALE_MENU_HINT_TUNERSHARE);
+	setupMenu->addItem(mf);
 
 	std::string zapit_lat_str;
 	std::string zapit_long_str;
