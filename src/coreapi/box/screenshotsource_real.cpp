@@ -46,7 +46,8 @@ namespace coreapi
 namespace
 {
 
-// Where LCD4Linux writes the picture of its display.
+// Where LCD4Linux writes the picture of its display. screenshotNameOk() keeps
+// the captures that take a name in /tmp out of it.
 const char LCD4LINUX_PICTURE[] = "/tmp/lcd4linux.png";
 
 #ifdef SCREENSHOT
