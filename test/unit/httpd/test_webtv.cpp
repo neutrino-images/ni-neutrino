@@ -375,6 +375,33 @@ std::string resolved(const char *base, const char *ref)
 	return out;
 }
 
+// One variable of the environment, set or removed for the case and put back.
+struct EnvSetting
+{
+	std::string name;
+	bool        had;
+	std::string was;
+
+	EnvSetting(const char *n, const char *value) : name(n), had(false)
+	{
+		const char *v = getenv(n);
+		had = v != NULL;
+		if (had)
+			was = v;
+		if (value != NULL)
+			setenv(n, value, 1);
+		else
+			unsetenv(n);
+	}
+	~EnvSetting()
+	{
+		if (had)
+			setenv(name.c_str(), was.c_str(), 1);
+		else
+			unsetenv(name.c_str());
+	}
+};
+
 } // namespace
 
 // =========================================================== the addresses
@@ -828,6 +855,49 @@ TEST_CASE("bytes are handed on as they arrive and not collected first", "[webtv]
 }
 
 // ================================================= the refusals, one at a time
+
+/* Neutrino puts the proxy of its settings into http_proxy. Through a proxy
+   the address checked would be the proxy's, so the fetches here take none:
+   the far server is asked directly, here with a proxy in a refused network
+   named, which would be refused if it were taken. */
+TEST_CASE("a proxy the environment names is not taken, read or passed on", "[webtv]")
+{
+	Box box;
+	FarServer far;
+	REQUIRE(far.start());
+	const std::vector<NetPrefix> only_docs = onlyDocumentationRange();
+	webtv::setRefusedNetworksForTest(&only_docs);
+	EnvSetting proxy("http_proxy", "http://192.0.2.9:3128");
+	EnvSetting any("ALL_PROXY", NULL);
+	EnvSetting any_lower("all_proxy", NULL);
+	EnvSetting none("no_proxy", NULL);
+	EnvSetting none_upper("NO_PROXY", NULL);
+	const std::string id = box.addWebChannel(0x1234, far.url("/master.m3u8"));
+
+	far.first = httpReply("application/vnd.apple.mpegurl",
+	                      "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nseg1.ts\n");
+	const testhttp::Reply list =
+		testhttp::request(box.port(), "GET", "/api/v1/webtv/" + id + "/playlist.m3u8");
+	REQUIRE(list.transport_ok);
+	CHECK(list.code == 200);
+	CHECK(far.timesAsked() == 1);
+
+	const std::string mark = "/api/v1/webtv/" + id + "/part/";
+	const size_t at = list.body.find(mark);
+	REQUIRE(at != std::string::npos);
+	const size_t end = list.body.find('\n', at);
+	REQUIRE(end != std::string::npos);
+
+	const std::string payload(2000, '\x47');
+	far.first = httpReply("video/MP2T", payload);
+	const testhttp::Reply seg =
+		testhttp::request(box.port(), "GET", list.body.substr(at, end - at));
+	REQUIRE(seg.transport_ok);
+	CHECK(seg.code == 200);
+	CHECK(seg.body == payload);
+	CHECK(far.timesAsked() == 2);
+	CHECK(waitForRelays(0, 2000) == 0);
+}
 
 TEST_CASE("the shipped list refuses a channel that leads to this machine", "[webtv]")
 {
