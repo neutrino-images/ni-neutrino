@@ -668,8 +668,8 @@ Result<std::vector<MountInfo> > mounts()
 		struct statfs s;
 		if (statfs(m.mountpoint.c_str(), &s) == 0)
 		{
-			m.total = (uint64_t) s.f_blocks * (uint64_t) s.f_bsize;
-			m.free = (uint64_t) s.f_bavail * (uint64_t) s.f_bsize;
+			m.total = (uint64_t) s.f_blocks * statfs_block_unit(s);
+			m.free = (uint64_t) s.f_bavail * statfs_block_unit(s);
 		}
 		out.push_back(m);
 	}
@@ -688,10 +688,10 @@ Result<FsUsage> stats(const std::string &path)
 			    "there is no filesystem the kernel will answer for at " + path);
 
 	FsUsage out;
-	out.total = (uint64_t) s.f_blocks * (uint64_t) s.f_bsize;
+	out.total = (uint64_t) s.f_blocks * statfs_block_unit(s);
 	// What is available rather than what is unallocated: the reserve a
 	// filesystem keeps for the superuser is not room a recording can use.
-	out.free = (uint64_t) s.f_bavail * (uint64_t) s.f_bsize;
+	out.free = (uint64_t) s.f_bavail * statfs_block_unit(s);
 	return ok(out);
 }
 
