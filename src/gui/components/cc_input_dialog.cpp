@@ -1150,11 +1150,9 @@ int CCTextInputDialog::exec(CMenuTarget *parent, const std::string & /*actionKey
 							 * old container drops without its
 							 * pixels; a plain repaint would skip
 							 * paintInit() on the painted footer.
-							 * Kill it first, in its own colour -
-							 * a parented kill() would flash the
-							 * window body colour instead. */
+							 * Kill it first, in its own colour. */
 							if (getFooterObject())
-								getFooterObject()->kill(COL_MENUFOOT_PLUS_0, true);
+								getFooterObject()->kill(COL_MENUFOOT_PLUS_0);
 							initFooterButtons(cid_keyboard->getLayoutName());
 							if (getFooterObject())
 								getFooterObject()->paint(false);
