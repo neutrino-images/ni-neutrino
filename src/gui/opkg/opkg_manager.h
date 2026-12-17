@@ -30,6 +30,7 @@
 #ifndef __OPKG_MANAGER__
 #define __OPKG_MANAGER__
 
+#include "gui/opkg/opkg_companions.h"
 #include "gui/widget/hintbox.h"
 #include "gui/widget/menue.h"
 
@@ -59,6 +60,7 @@ class COPKGManager : public CMenuTarget, public COPKGManagerExtra
 					desc,
 					section,
 					priority,
+					depends,
 					recommends,
 					status,
 					architecture,
@@ -82,6 +84,7 @@ class COPKGManager : public CMenuTarget, public COPKGManagerExtra
 					desc(""),
 					section(""),
 					priority(""),
+					depends(""),
 					recommends(""),
 					status(""),
 					architecture(""),
@@ -213,6 +216,16 @@ class COPKGManager : public CMenuTarget, public COPKGManagerExtra
 		* same options for its report and names the dependencies in a message. Returns whether it did.
 		*/
 		bool showUnsatisfiedDeps(const std::string &pkg_name, const std::string &opts);
+		/*!
+		* What removing a package takes along, after the dependents opkg names for it and for each plugin
+		* taken along.
+		*/
+		opkgcompanions::Removal getRemoval(const std::string &pkg_name);
+		/*!
+		* Asks whether to remove a package, naming the plugins that go with it and the packages that only
+		* recommend them. Returns whether the user agreed.
+		*/
+		bool askRemoval(const std::string &pkg_name, const opkgcompanions::Removal &removal);
 		int doUpdate();
 		void handleShellOutput(std::string* cur_line, int* res, bool* ok);
 
@@ -229,17 +242,19 @@ class COPKGManager : public CMenuTarget, public COPKGManagerExtra
 		void setUpdateCheckResult(bool enable_message = true);
 		/*!
 		* Installs a package from the feeds by its name, or from a package file by its path, and shows
-		* itself why it failed. Returns false if the install failed.
+		* itself why it failed. Returns false if the install failed. The packages in 'along' are installed
+		* by the same command and count as requested like the package itself.
 		*/
-		bool installPackage(const std::string &pkg_name, std::string options = std::string(), bool force_configure = false);
+		bool installPackage(const std::string &pkg_name, std::string options = std::string(), bool force_configure = false,
+			const opkgcompanions::Companions &along = opkgcompanions::Companions());
 
 		/*!
 		* Sorts the packages that keep opkg from removing a package:
 		* 'recommending' lists those whose record names it under Recommends and not under Depends,
-		* 'required' all others. Both are comma separated and stay empty unless opkg refuses the removal
-		* because of dependents.
+		* 'required' all others. Both stay empty unless opkg refuses the removal because of dependents.
+		* 'known' is false when opkg could not be asked.
 		*/
-		void getRemovalDependents(const std::string &pkg_name, std::string &required, std::string &recommending);
+		opkgcompanions::Dependents getRemovalDependents(const std::string &pkg_name);
 };
 
 #endif
