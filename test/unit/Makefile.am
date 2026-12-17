@@ -483,6 +483,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/check-opkg-menu-items.sh \
 	scan/check-locale-catalog.sh \
 	scan/check-locale-work.sh \
+	scan/check-locale-hint-breaks.sh scan/fixtures/locale-hint-breaks.locale \
 	scan/check-python-module-surface.sh scan/fixtures/python-import-unknown.py \
 	scan/fixtures/python-import-unknown-bracketed.py \
 	scan/check-bouquet-save-atomic.sh \
@@ -682,6 +683,7 @@ SCAN_CHECKS = \
 	scan-channellist-invalidation \
 	scan-lock-counts-rebuilt \
 	scan-webtv-age \
+	scan-locale-hint-breaks \
 	scan-lua-row-icon \
 	scan-python-error-kept \
 	scan-python-parse-types \
@@ -908,6 +910,17 @@ scan-lock-counts-rebuilt:
 
 scan-webtv-age:
 	@$(SHELL) $(srcdir)/scan/check-webtv-age.sh $(top_srcdir)
+
+# Every menu hint ends its sentence before a line break; the fixture holds
+# the cases the scan must name and the ones it must pass.
+scan-locale-hint-breaks:
+	@$(SHELL) $(srcdir)/scan/check-locale-hint-breaks.sh $(top_srcdir)
+	@fx=$(srcdir)/scan/fixtures/locale-hint-breaks.locale; want=`grep -c '^menu\.hint_bad_' $$fx`; rc=0; \
+	out=`$(SHELL) $(srcdir)/scan/check-locale-hint-breaks.sh $(top_srcdir) $$fx 2>/dev/null` || rc=$$?; \
+	got=`printf '%s\n' "$$out" | grep -c ': menu\.hint_bad_'`; \
+	other=`printf '%s\n' "$$out" | grep -c -e ': menu\.hint_good_' -e ': other\.'`; \
+	[ $$rc = 1 ] && [ "$$got" = "$$want" ] && [ "$$other" = 0 ] || { \
+		echo "check-locale-hint-breaks.sh names $$got of the $$want menu.hint_bad_ lines and $$other others in locale-hint-breaks.locale and ends with $$rc; all of them, no other and 1 are due" >&2; exit 1; }
 
 scan-lua-row-icon:
 	@$(SHELL) $(srcdir)/scan/check-lua-row-icon.sh $(top_srcdir)

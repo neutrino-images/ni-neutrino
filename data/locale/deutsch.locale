@@ -1414,7 +1414,7 @@ menu.hint_blank_screen Schaltet den VideoDecoder bis zum nächsten Event (Tasten
 menu.hint_buildinfo Informationen über Compiler, Compilerflags, Kernel
 menu.hint_ca_init Konfiguration der CA-Systemhardware, CA-Modul und Kartenschächte
 menu.hint_cache_txt Startet das Zwischenspeichern des Videotextes nach einem Kanalwechsel
-menu.hint_camd_control Softcams und Emulatoren\nStart, Stopp, Versionsinfo
+menu.hint_camd_control Softcams und Emulatoren.\nStart, Stopp, Versionsinfo
 menu.hint_camd_reset Aktive Softcam und/oder Emulator neu starten
 menu.hint_cec_mode CEC-Modus
 menu.hint_cec_sleep Die Box geht in Standby, wenn der Fernseher auf einen anderen Eingang umschaltet oder sich ausschaltet
