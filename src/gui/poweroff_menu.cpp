@@ -108,6 +108,11 @@ int CPowerOffMenu::exec(CMenuTarget *parent, const std::string &actionKey)
 		parent->hide();
 
 	CMenuWidget m(LOCALE_MAINMENU_POWEROFF_MENU, NEUTRINO_ICON_HINT_SHUTDOWN, 35);
+	/* Without a parent the menu opens over whatever is on the screen, such
+	   as a window whose loop handed the power key on: that window does not
+	   repaint itself when the menu closes. */
+	if (!parent)
+		m.enableSaveScreen(true);
 	m.addIntroItems();
 
 	const char *marker = NULL;
