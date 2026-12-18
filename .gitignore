@@ -103,3 +103,6 @@ data/ni-web/swagger/vendor/
 
 ### python environment fallout
 venv
+
+### doxygen output of the Doxyfiles under src/
+doc/*/doxygen/
