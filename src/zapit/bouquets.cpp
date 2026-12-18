@@ -1140,6 +1140,18 @@ void CBouquetManager::deletePosition(t_satellite_position satellitePosition)
 	Bouquets = tmplist;
 }
 
+/* One hold of the channel lock from the question to the new bouquet: a
+   reinit of the channels from another client asks no edit gate and frees
+   the bouquets under this lock. */
+bool CBouquetManager::addFavoritesIfMissing()
+{
+	CServiceManager::ChannelGuard guard;
+	if (existsUBouquet(DEFAULT_BQ_NAME_FAV, true) != -1)
+		return false;
+	addBouquetLocked(DEFAULT_BQ_NAME_FAV, true, true);
+	return true;
+}
+
 CZapitBouquet* CBouquetManager::addBouquetIfNotExist(const std::string &name)
 {
 	CZapitBouquet* bouquet = NULL;
