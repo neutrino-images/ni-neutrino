@@ -39,6 +39,8 @@ struct Hint
 const Hint kHints[] = {
 	{ coreapi::ErrorCode::RecordingHoldsTuner,
 	  "A recording holds the tuner: stop it with stop_recording, or pick a channel it does not need." },
+	{ coreapi::ErrorCode::ChannelNotListed,
+	  "The box takes no switch to this channel: a scan no longer finds it, or only a bouquet file names it. Pick another one." },
 	{ coreapi::ErrorCode::TimerInThePast, "Pick a programme or a time that has not passed." },
 	{ coreapi::ErrorCode::TimerExists, "list_timers shows the timer that is already there." },
 	{ coreapi::ErrorCode::AmbiguousChannel, "Retry with one of the names or ids the refusal lists." },

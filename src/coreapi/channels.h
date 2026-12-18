@@ -72,9 +72,10 @@ enum class Mode { Tv, Radio };
 // The channel is looked up before the message goes out, because a posted command
 // reports nothing back and a zap to an id nobody has would otherwise be
 // unobservable. NotFound then, and nothing is posted. Conflict while a plugin the
-// box started has not returned, while a recording holds the tuner the channel
-// needs, while the movie player plays a file unless stop_playback is set, and in
-// standby unless wake is set, in that order.
+// box started has not returned, for a channel zapit does not mark as present,
+// the mark the loop builds the lists it zaps through from, while a recording
+// holds the tuner the channel needs, while the movie player plays a file unless
+// stop_playback is set, and in standby unless wake is set, in that order.
 // cec false wakes a box in standby without switching the television on, whatever
 // hdmi_cec_view_on says; see wakeLeavingTv.
 //

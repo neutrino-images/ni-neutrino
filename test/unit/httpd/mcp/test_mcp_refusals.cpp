@@ -458,6 +458,13 @@ void pluginOnScreen(InstalledDependencies &d)
 	d.plugins.running = true;
 }
 
+// Das Erste in none of the box's channel lists, reached by its id
+void unlisted(InstalledDependencies &d)
+{
+	base(d);
+	d.channels.channels[0].unlisted = true;
+}
+
 // Taken away again after every call below.
 void filePlaying(InstalledDependencies &d)
 {
@@ -539,6 +546,7 @@ const Case kCases[] = {
 	{ "switch_channel", "{\"channel\":\"das erste\"}", &tunerHeld },
 	{ "switch_channel", "{\"channel\":\"das erste\"}", &filePlaying },
 	{ "switch_channel", "{\"channel\":\"das erste\"}", &pluginOnScreen },
+	{ "switch_channel", "{\"channel\":\"00010001aaaa0001\"}", &unlisted },
 	{ "set_timer", "{\"kind\":\"record\",\"channel\":\"das erste\",\"start\":1790000000}", &base },
 	{ "set_timer", "{\"kind\":\"reminder\",\"channel\":\"das erste\",\"start\":1790000000}", &base },
 	{ "set_timer", "{\"kind\":\"zap\",\"channel\":\"das erste\",\"start\":1790000000,\"end\":1790003600}", &base },

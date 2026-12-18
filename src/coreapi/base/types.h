@@ -81,11 +81,16 @@ struct ChannelInfo
 	ServiceKind kind;
 	bool        scrambled;
 	bool        locked;
+	/* zapit does not mark it as present, the mark the lists a zap goes
+	   through are built from: a scan no longer found it, or the box knows it
+	   only from the bouquet files. */
+	bool        unlisted;
 
 	ChannelInfo()
 		: id(0), epg_id(0), number(0), service_id(0), transport_stream_id(0),
 		  original_network_id(0), satellite_position(0), freq_id(0),
-		  kind(ServiceKind::Unknown), scrambled(false), locked(false) {}
+		  kind(ServiceKind::Unknown), scrambled(false), locked(false),
+		  unlisted(false) {}
 };
 
 /* What a channel's picture is coded in.

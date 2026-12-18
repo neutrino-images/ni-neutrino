@@ -250,6 +250,11 @@ enum class ErrorCode
 	// Asked again with wake set, the box is switched on.
 	BoxInStandby,
 	RecordingHoldsTuner,
+	/* The box has the channel, but zapit does not mark it as present, the
+	   mark the lists a zap goes through are built from: a scan no longer
+	   found it, or the box knows it only from the bouquet files. The box
+	   would take the zap and not switch to it. */
+	ChannelNotListed,
 	// Asked again with stop_playback set, the file playing is ended first.
 	PlaybackRunning,
 	/* A message sent through this layer is still on the screen. The box shows
@@ -550,6 +555,7 @@ inline const char *codeString(ErrorCode c)
 		case ErrorCode::RecordingPlaying: return "recording-playing";
 		case ErrorCode::BoxInStandby: return "box-in-standby";
 		case ErrorCode::RecordingHoldsTuner: return "recording-holds-tuner";
+		case ErrorCode::ChannelNotListed: return "channel-not-listed";
 		case ErrorCode::PlaybackRunning: return "playback-running";
 		case ErrorCode::MessageOnScreen: return "message-on-screen";
 		case ErrorCode::PluginRunning: return "plugin-running";

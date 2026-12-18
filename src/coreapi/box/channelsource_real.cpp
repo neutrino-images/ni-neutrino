@@ -69,6 +69,7 @@ void fill(CZapitChannel &src, ChannelInfo &dst)
 					      !src.getUrl().empty());
 	dst.scrambled           = (src.scrambled != 0);
 	dst.locked              = src.Locked();
+	dst.unlisted            = (src.flags & CZapitChannel::PRESENT) == 0;
 }
 
 // Walked rather than sorted, because the two lists a bouquet is set from are as
