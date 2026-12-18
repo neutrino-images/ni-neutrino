@@ -520,6 +520,7 @@ bool CUserMenu::showUserMenu(neutrino_msg_t msg)
 				menu_item->setHint(NEUTRINO_ICON_HINT_SCRIPTS, LOCALE_MENU_HINT_PLUGINS_LUA);
 				break;
 			}
+#ifdef ENABLE_PYTHON
 			case SNeutrinoSettings::ITEM_PLUGINS_PYTHON:
 			{
 				keyhelper.get(&key, &icon);
@@ -527,6 +528,7 @@ bool CUserMenu::showUserMenu(neutrino_msg_t msg)
 				menu_item->setHint(NEUTRINO_ICON_HINT_SCRIPTS, LOCALE_MENU_HINT_PLUGINS_PYTHON);
 				break;
 			}
+#endif
 			case SNeutrinoSettings::ITEM_PLUGINS:
 			{
 				keyhelper.get(&key, &icon);
