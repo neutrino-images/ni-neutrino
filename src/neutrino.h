@@ -379,7 +379,7 @@ public:
 	void showInfo(void);
 	void showMainMenu(void);
 	CConfigFile* getConfigFile() {return &configfile;};
-	bool SDTreloadChannels;
+	std::atomic<bool> SDTreloadChannels;
 
 	void saveEpg(int _mode);
 	void stopDaemonsForFlash();
