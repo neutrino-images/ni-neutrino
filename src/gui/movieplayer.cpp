@@ -3579,6 +3579,14 @@ void CMoviePlayerGui::PlayFileLoop(void)
 			}
 		}
 
+		/* The cover once enough of the file has played, checked on an idle
+		   turn and on a timer. This loop starts no timer of its own: one
+		   that falls due belongs to whoever started it and goes on below
+		   as the other messages do. */
+		if ((msg == CRCInput::RC_timeout || msg == NeutrinoMessages::EVT_TIMER) && playstate == CMoviePlayerGui::PLAY &&
+		    (position >= 300000 || (duration < 300000 && (position > (duration /2)))))
+			makeScreenShot(true);
+
 		if (msg == (neutrino_msg_t) g_settings.mpkey_plugin) {
 			g_Plugins->startPlugin_by_name(g_settings.movieplayer_plugin.c_str ());
 		} else if (msg == (neutrino_msg_t) g_settings.mpkey_stop) {
@@ -3869,9 +3877,8 @@ void CMoviePlayerGui::PlayFileLoop(void)
 			handing_over = true;
 			ClearQueue();
 			g_RCInput->putMsgBack(msg, data);
-		} else if (msg == CRCInput::RC_timeout || msg == NeutrinoMessages::EVT_TIMER) {
-			if (playstate == CMoviePlayerGui::PLAY && (position >= 300000 || (duration < 300000 && (position > (duration /2)))))
-				makeScreenShot(true);
+		} else if (msg == CRCInput::RC_timeout) {
+			// an idle turn: nothing to do but the cover above
 		} else if (CNeutrinoApp::getInstance()->listModeKey(msg)) {
 			// do nothing
 		} else if (msg == (neutrino_msg_t) CRCInput::RC_setup) {
