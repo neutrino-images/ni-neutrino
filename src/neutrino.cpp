@@ -3390,6 +3390,10 @@ void CNeutrinoApp::keepUntilSettled(coreapi::editgate::BoxEdit &hold, unsigned a
 	settleBoxEdit(kept, after);
 }
 
+/* A save of the bouquet files queued for the top of the main loop that failed,
+   said there after the queued jobs (finishBoxEdits). */
+static bool bouquet_files_unsaved = false;
+
 bool CNeutrinoApp::saveBouquetsWhenFree()
 {
 	coreapi::editgate::BoxEdit *edit = new coreapi::editgate::BoxEdit();
@@ -3397,11 +3401,13 @@ bool CNeutrinoApp::saveBouquetsWhenFree()
 	{
 		/* Saved at the top of the main loop instead, with the settings that hold
 		   then: a value kept from here could be older than one set since. Its
-		   failure is logged there; the screen has nothing to say yet. */
+		   failure is said there, after the queued jobs. */
 		delete edit;
 		queueChannelReload([]() -> bool {
-			if (!g_Zapit->saveBouquets())
+			if (!g_Zapit->saveBouquets()) {
 				printf("[neutrino] saving the bouquet files failed\n");
+				bouquet_files_unsaved = true;
+			}
 			return true;
 		});
 		return true;
@@ -3467,6 +3473,11 @@ void CNeutrinoApp::finishBoxEdits()
 		}
 	}
 	runQueuedReloads();
+	/* Said after the queued jobs, outside the hold each of them ran under. */
+	if (bouquet_files_unsaved) {
+		bouquet_files_unsaved = false;
+		DisplayErrorMessage(g_Locale->getText(LOCALE_BOUQUETEDITOR_SAVEFAILED));
+	}
 }
 
 /* What waited for the string inputs to close, taken up in the order that keeps
