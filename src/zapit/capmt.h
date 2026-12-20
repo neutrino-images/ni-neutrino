@@ -100,6 +100,8 @@ class CCamManager
 		 * one: the one that stops first must leave it as it is for the
 		 * other. */
 		std::map<t_channel_id, std::map<int, int> > usecount;
+		/* The demux each mode of a channel started on, for its stop. */
+		std::map<t_channel_id, std::map<int, int> > modedemux;
 		OpenThreads::Mutex	mutex;
 		int			tunerno;
 		bool			filter_channels;

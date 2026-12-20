@@ -377,7 +377,9 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 
 	/* FIXME until proper demux management */
 #if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
-	CFrontend *frontend = CFEManager::getInstance()->getFrontend(channel);
+	CFrontend *frontend = CFEManager::getInstance()->getLockedFrontend(channel);
+	if (!frontend)
+		frontend = CFEManager::getInstance()->getFrontend(channel);
 	/* a channel on a tuner of another box: its virtual frontend */
 	if (!frontend || !frontend->tuned || !frontend->sameTsidOnid(channel->getTransponderId())) {
 		CFrontend *rfe = CTunerShare::getInstance()->remoteFor(channel->getTransponderId());
@@ -456,14 +458,52 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 			break;
 	}
 
+	/* The stop counts down the demux its start counted up. Worked out again
+	 * it can be another one: a recording on a tuner of another box that
+	 * stops after live tv took an own tuner on the same transponder gives
+	 * the live demux, which then loses its count while the remote one
+	 * keeps it for good - and with it the cam and its source. */
+	std::map<int, int> &started = modedemux[channel_id];
+	if (start) {
+		if (!force_update && usecount[channel_id][mode] == 1)
+			started[mode] = demux;
+	} else if (started.count(mode)) {
+		demux = started[mode];
+#if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
+		if (mode != PLAY)
+			source = demux;
+#endif
+		started.erase(mode);
+	}
+	if (started.empty())
+		modedemux.erase(channel_id);
+
 	oldmask = cam->getCaMask();
-	if (force_update)
+	/* a second holder of a mode is counted in usecount, not on the demux:
+	 * its stop never reaches makeMask() */
+	if (force_update || (start && usecount[channel_id][mode] > 1))
 		newmask = oldmask;
 	else
 		newmask = cam->makeMask(demux, start);
 
-	if (cam->getSource() > 0)
-		source = cam->getSource();
+	/* the demux of this mode, for what is about this mode alone */
+	int mode_source = source;
+
+	/* The ecm is read on the demux of the cam's source: kept while that
+	 * demux still has a user, else one that has (the source of a stopped
+	 * recording on a remote tuner would point all later starts of the
+	 * channel at a demux nothing feeds). */
+	int csource = cam->getSource();
+	if (oldmask && (newmask & (1 << csource)))
+		source = csource;
+	else if (newmask && !(newmask & (1 << source))) {
+		for (int i = 0; i < MAX_DMX_UNITS; i++) {
+			if (newmask & (1 << i)) {
+				source = i;
+				break;
+			}
+		}
+	}
 
 	INFO("channel %" PRIx64 " [%s] mode %d %s src %d mask %d -> %d update %d rmode %d mp %d", channel_id, channel->getName().c_str(),
 			mode, start ? "START" : "STOP", source, oldmask, newmask, force_update, rmode, mp);
@@ -473,8 +513,8 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 #if ! HAVE_CST_HARDWARE
 	/* stop decoding if record stops unless it's the live channel. TODO:PIP? */
 	/* all the modes: RECORD, STREAM, PIP except PLAY now stopping here !! */
-	if (mode && start == false && source != cDemux::GetSource(0)) {
-		INFO("MODE not PLAY:(%d) start=false, src %d getsrc %d", mode, source, cDemux::GetSource(0));
+	if (mode && start == false && mode_source != cDemux::GetSource(0)) {
+		INFO("MODE not PLAY:(%d) start=false, src %d getsrc %d", mode, mode_source, cDemux::GetSource(0));
 		/* Possibly beware stopping cam in case of overlapping timers on same channel */
 		if (newmask != oldmask)
 		{
@@ -523,7 +563,7 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 				 * per-channel, so skip it when another session for this
 				 * channel still holds the slot alive. */
 				bool will_reuse = CSoftCSAManager::getInstance()->willReuseSession(
-					channel->getChannelID(), stype, source);
+					channel->getChannelID(), stype, mode_source);
 				bool skip_resubscribe = false;
 				if (force_update && will_reuse) {
 					printf("[softcsa] force_update no-op: session for channel %llx unchanged, skipping capmt resend\n",
@@ -547,7 +587,7 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 				if (!skip_resubscribe) {
 					uint32_t session_id = CSoftCSAManager::getInstance()->registerSession(
 						channel->getChannelID(), stype,
-						0, source, reg_ca_mask, softcsa_passive);
+						0, mode_source, reg_ca_mask, softcsa_passive);
 
 					if (mode == PIP)
 						CSoftCSAManager::getInstance()->setPipDevIndex(session_id, channel->getPipDemux() - 1);
@@ -560,7 +600,7 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 					 * key server. */
 					int capmt_demux = CSoftCSAManager::getInstance()->getCapmtDemux(session_id);
 					if (capmt_demux < 0)
-						capmt_demux = (source >= 0) ? source : 0;
+						capmt_demux = (mode_source >= 0) ? mode_source : 0;
 					int saved_source = cam->getSource();
 					cam->setSource(capmt_demux);
 					cam->makeCaPmt(channel, true, softcsa_list);
@@ -626,7 +666,7 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 			uint8_t reg_ca_mask = (uint8_t)cam->getCaMask();
 			uint32_t session_id = CSoftCSAManager::getInstance()->registerSession(
 				channel->getChannelID(), stype,
-				0 /* adapter */, source, reg_ca_mask, softcsa_passive);
+				0 /* adapter */, mode_source, reg_ca_mask, softcsa_passive);
 
 			if (mode == PIP)
 				CSoftCSAManager::getInstance()->setPipDevIndex(session_id, channel->getPipDemux() - 1);
@@ -648,7 +688,7 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 			if (!CSoftCSAManager::getInstance()->hasAnyRunningSession(channel->getChannelID())) {
 				int capmt_demux = CSoftCSAManager::getInstance()->getCapmtDemux(session_id);
 				if (capmt_demux < 0)
-					capmt_demux = (source >= 0) ? source : 0;
+					capmt_demux = (mode_source >= 0) ? mode_source : 0;
 				int saved_source = cam->getSource();
 				cam->setSource(capmt_demux);
 				cam->makeCaPmt(channel, true, CCam::CAPMT_ADD);

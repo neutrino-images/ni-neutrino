@@ -1052,6 +1052,20 @@ CFrontend * CFEManager::getFrontend(CZapitChannel * channel)
 	return findFrontend(channel, true);
 }
 
+/* The tuner a recording or stream of the channel holds: locked and tuned to
+   its transponder, a remote one too. getFrontend() looks for a tuner that
+   could take the channel, which is another one when the one in use does not
+   count as on the same transponder (noSameFE) - an idle one then. */
+CFrontend * CFEManager::getLockedFrontend(CZapitChannel * channel)
+{
+	for (fe_map_iterator_t it = femap.begin(); it != femap.end(); it++) {
+		CFrontend * fe = it->second;
+		if (fe->Locked() && fe->tuned && fe->sameTsidOnid(channel->getTransponderId()))
+			return fe;
+	}
+	return NULL;
+}
+
 /* allow_lent: an own tuner lent to another box may be taken (and is taken
    back by the caller); without it such a tuner counts as busy */
 CFrontend * CFEManager::findFrontend(CZapitChannel * channel, bool allow_lent)

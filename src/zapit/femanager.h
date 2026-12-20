@@ -155,6 +155,7 @@ class CFEManager
 		fe_mode_t	getMode() { return mode; };
 
 		CFrontend *	getFrontend(CZapitChannel * channel);
+		CFrontend *	getLockedFrontend(CZapitChannel * channel);
 		int		getFrontendCount() { return femap.size(); };
 		int		getEnabledCount();
 
