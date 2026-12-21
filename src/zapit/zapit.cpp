@@ -287,7 +287,13 @@ CZapit::CZapit()
 	{
 		pip_channel_id[i] = 0;
 		pip_fe[i] = NULL;
+#ifdef DYNAMIC_DEMUX
+		pip_dmx[i] = 0;
+#endif
 	}
+#endif
+#ifdef DYNAMIC_DEMUX
+	epg_dmx = 0;
 #endif
 #if ENABLE_AITSCAN
 	ait = new CAit();
@@ -818,6 +824,9 @@ bool CZapit::ZapIt(const t_channel_id channel_id, bool forupdate, bool startplay
 #endif
 	abort_zapit = 0;
 	standby_epg_scan = false;
+#ifdef DYNAMIC_DEMUX
+	releaseEpgDemux();
+#endif
 	if((newchannel = CServiceManager::getInstance()->FindChannel(channel_id, &current_is_nvod)) == NULL) {
 		INFO("channel_id " PRINTF_CHANNEL_ID_TYPE " not found", channel_id);
 		return false;
@@ -1088,6 +1097,12 @@ bool CZapit::StopPip(int pip)
 		pip_fe[pip] = NULL;
 		pip_channel_id[pip] = 0;
 	}
+#ifdef DYNAMIC_DEMUX
+	if (pip_dmx[pip]) {
+		CFEManager::getInstance()->unlockDemux(pip_dmx[pip]);
+		pip_dmx[pip] = 0;
+	}
+#endif
 
 	if (pipVideoDemux[pip])
 	{
@@ -1158,14 +1173,30 @@ bool CZapit::StartPip(const t_channel_id channel_id, int pip)
 
 	StopPip(pip);
 
+#if defined(DYNAMIC_DEMUX) && !HAVE_CST_HARDWARE
+	/* PiP reads PAT, PMT and its streams off a demux of the pool fed by
+	   its frontend; a recording of the channel there shares it */
+	int pdnum = CFEManager::getInstance()->getDemux(newchannel->getTransponderId(), frontend->getNumber());
+	if (!pdnum || !CFEManager::getInstance()->lockDemux(pdnum, newchannel->getTransponderId(), frontend->getNumber())) {
+		INFO("[pip %d] no free demux", pip);
+		return false;
+	}
+	pip_dmx[pip] = pdnum;
+	cDemux::SetSource(pdnum, frontend->getNumber());
+	newchannel->setRecordDemux(pdnum);
+	newchannel->setPipDemux(pdnum);
+#endif
+
 	if (!need_lock && !SAME_TRANSPONDER(newchannel->getChannelID(), live_channel_id))
 		live_channel_id = newchannel->getChannelID();
 
-	if(!TuneChannel(frontend, newchannel, transponder_change))
+	if(!TuneChannel(frontend, newchannel, transponder_change) || !ParsePatPmt(newchannel)) {
+#if defined(DYNAMIC_DEMUX) && !HAVE_CST_HARDWARE
+		CFEManager::getInstance()->unlockDemux(pip_dmx[pip]);
+		pip_dmx[pip] = 0;
+#endif
 		return false;
-
-	if(!ParsePatPmt(newchannel))
-		return false;
+	}
 
 	pip_fe[pip] = frontend;
 
@@ -1194,7 +1225,7 @@ bool CZapit::StartPip(const t_channel_id channel_id, int pip)
 	pip_channel_id[pip] = channel_id;
 #else
 #ifdef DYNAMIC_DEMUX
-	int dnum = CFEManager::getInstance()->getDemux(newchannel->getTransponderId(), pip_fe[pip]->getNumber());
+	int dnum = pip_dmx[pip];
 	INFO("[pip %d] dyn demux: %d", pip, dnum);
 #else
 	/* FIXME until proper demux management */
@@ -1207,7 +1238,9 @@ bool CZapit::StartPip(const t_channel_id channel_id, int pip)
 
 	pipVideoDemux[pip]->SetSource(dnum, pip_fe[pip]->getNumber());
 	newchannel->setPipDemux(dnum);
+#ifndef DYNAMIC_DEMUX
 	newchannel->setRecordDemux(pip_fe[pip]->getNumber());
+#endif
 
 	pipVideoDecoder[pip]->SetStreamType((VIDEO_FORMAT) newchannel->type);
 	pipVideoDemux[pip]->pesFilter(newchannel->getVideoPid());
@@ -1254,6 +1287,16 @@ static void retuneForRecord(CFrontend * frontend)
 		frontend->tuned = false;
 }
 
+#ifdef DYNAMIC_DEMUX
+void CZapit::releaseEpgDemux()
+{
+	if (epg_dmx) {
+		CFEManager::getInstance()->unlockDemux(epg_dmx);
+		epg_dmx = 0;
+	}
+}
+#endif
+
 bool CZapit::ZapForRecord(const t_channel_id channel_id)
 {
 	CZapitChannel* newchannel;
@@ -1265,7 +1308,7 @@ bool CZapit::ZapForRecord(const t_channel_id channel_id)
 	}
 	INFO("%s: %s (%" PRIx64 ")", __FUNCTION__, newchannel->getName().c_str(), channel_id);
 
-	CFrontend * frontend = CFEManager::getInstance()->allocateFE(newchannel);
+	CFrontend * frontend = CFEManager::getInstance()->allocateFE(newchannel, true);
 	if(frontend == NULL) {
 		ERROR("Cannot get frontend\n");
 		return false;
@@ -1340,6 +1383,10 @@ bool CZapit::ZapForEpg(const t_channel_id channel_id, bool instandby)
 	}
 	INFO("%s: %s (%" PRIx64 ")", __FUNCTION__, newchannel->getName().c_str(), channel_id);
 
+#ifdef DYNAMIC_DEMUX
+	/* the demux of the last EPG zap is free for this one */
+	releaseEpgDemux();
+#endif
 	/* executed async in zapit thread, race possible with record lock/allocate */
 	CFEManager::getInstance()->Lock();
 
@@ -1369,6 +1416,13 @@ bool CZapit::ZapForEpg(const t_channel_id channel_id, bool instandby)
 		ERROR("Cannot get frontend\n");
 		return false;
 	}
+#ifdef DYNAMIC_DEMUX
+	/* sectionsd reads the EIT off this demux until the next EPG zap or
+	   until live TV comes back */
+	if (newchannel->getRecordDemux() > 0 &&
+	    CFEManager::getInstance()->lockDemux(newchannel->getRecordDemux(), newchannel->getTransponderId(), frontend->getNumber()))
+		epg_dmx = newchannel->getRecordDemux();
+#endif
 	/* sort of hack. epg scan in standby can use any frontend,
 	   and break check in record code ie */
 	if (instandby)

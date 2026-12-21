@@ -240,27 +240,39 @@ static size_t count_preserved_frontends(const std::set<unsigned short> &frontend
 	return count;
 }
 
+/* a demux handed out by getDemux stays with its transponder this long
+   for the lock that is to follow (the zap of a recording, the start of a
+   stream); unlocked by then, it is free again */
+#define DMX_RESERVE_SECONDS 10
+
 CFeDmx::CFeDmx(int i)
 {
 	num = i;
 	tpid = 0;
+	fe = -1;
 	usecount = 0;
+	reserved = 0;
 }
 
-void CFeDmx::Lock(transponder_id_t id)
+bool CFeDmx::busy(time_t now) const
+{
+	return usecount > 0 || (reserved && now - reserved < DMX_RESERVE_SECONDS);
+}
+
+void CFeDmx::Lock(transponder_id_t id, int fenum)
 {
 	tpid = id;
+	fe = fenum;
 	usecount++;
-	INFO("[dmx%d] lock, usecount %d tp %" PRIx64, num, usecount, tpid);
+	reserved = 0;
+	INFO("[dmx%d] lock, usecount %d fe %d tp %" PRIx64, num, usecount, fe, tpid);
 }
 
 void CFeDmx::Unlock()
 {
 	if(usecount > 0)
 		usecount--;
-	else
-		tpid = 0;
-	INFO("[dmx%d] unlock, usecount %d tp %" PRIx64, num, usecount, tpid);
+	INFO("[dmx%d] unlock, usecount %d fe %d tp %" PRIx64, num, usecount, fe, tpid);
 }
 
 CFEManager * CFEManager::manager = NULL;
@@ -1213,22 +1225,44 @@ CFrontend * CFEManager::findFrontend(CZapitChannel * channel, bool allow_lent)
 #ifdef DYNAMIC_DEMUX
 int CFEManager::getDemux(transponder_id_t id, int feNum)
 {
-	for (unsigned int i = feNum +1; i < dmap.size(); i++) {
-		if((dmap[i].usecount == 0) || dmap[i].tpid == id)
+	OpenThreads::ScopedLock<OpenThreads::Mutex> m_lock(mutex);
+	time_t now = time(NULL);
+	/* the demux already carrying the transponder off this frontend */
+	for (unsigned int i = 1; i < dmap.size(); i++) {
+		if (dmap[i].busy(now) && dmap[i].carries(id, feNum)) {
+			if (!dmap[i].usecount)
+				dmap[i].reserved = now;
 			return i;
+		}
 	}
-	return 0;
+	/* a free one: the frontend's own number + 1 first, which is the one
+	   the fixed scheme gives it, then the lowest; demux 0 is live TV's */
+	int found = 0;
+	if (feNum + 1 > 0 && (unsigned int) (feNum + 1) < dmap.size() && !dmap[feNum + 1].busy(now))
+		found = feNum + 1;
+	for (unsigned int i = 1; !found && i < dmap.size(); i++)
+		if (!dmap[i].busy(now))
+			found = i;
+	if (!found) {
+		INFO("no free demux for fe %d tp %" PRIx64, feNum, id);
+		return 0;
+	}
+	dmap[found].tpid = id;
+	dmap[found].fe = feNum;
+	dmap[found].reserved = now;
+	return found;
 }
 
-bool CFEManager::lockDemux(int i, transponder_id_t id)
+bool CFEManager::lockDemux(int i, transponder_id_t id, int feNum)
 {
 	OpenThreads::ScopedLock<OpenThreads::Mutex> m_lock(mutex);
-	if ((unsigned int) i < dmap.size()) {
-		if ((dmap[i].usecount == 0) || (dmap[i].tpid == id)) {
-			dmap[i].Lock(id);
+	if (i > 0 && (unsigned int) i < dmap.size()) {
+		if (dmap[i].usecount == 0 || dmap[i].carries(id, feNum)) {
+			dmap[i].Lock(id, feNum);
 			return true;
 		}
-		INFO("faled to lock demux %d (on tp %llx, new %llx)", i, dmap[i].tpid, id);
+		INFO("failed to lock demux %d (fe %d tp %" PRIx64 ", wanted fe %d tp %" PRIx64 ")", i, dmap[i].fe,
+		     dmap[i].tpid, feNum, id);
 	}
 	return false;
 }
@@ -1236,15 +1270,16 @@ bool CFEManager::lockDemux(int i, transponder_id_t id)
 void CFEManager::unlockDemux(int i)
 {
 	OpenThreads::ScopedLock<OpenThreads::Mutex> m_lock(mutex);
-	if ((unsigned int) i < dmap.size())
+	if (i > 0 && (unsigned int) i < dmap.size())
 		dmap[i].Unlock();
 }
 
 bool CFEManager::haveFreeDemux()
 {
 	OpenThreads::ScopedLock<OpenThreads::Mutex> m_lock(mutex);
+	time_t now = time(NULL);
 	for (unsigned int i = 1; i < dmap.size(); i++) {
-		if (dmap[i].usecount == 0)
+		if (!dmap[i].busy(now))
 			return true;
 	}
 	return false;
@@ -1275,19 +1310,30 @@ CFrontend * CFEManager::allocateFE(CZapitChannel * channel, bool forrecord, bool
 		if (!frontend->isRemote())
 			fbcTie(frontend, channel);
 #ifdef DYNAMIC_DEMUX
-		int dnum = getDemux(channel->getTransponderId(), frontend->getNumber());
-		INFO("record dyn demux: %d", dnum);
-		channel->setRecordDemux(dnum);
-#ifdef ENABLE_PIP
-		INFO("pip dyn demux: %d", dnum);
-		channel->setPipDemux(dnum);
-#endif
-		INFO("stream dyn demux: %d", dnum);
-		channel->setStreamDemux(dnum);
-		if (forrecord && !dnum) {
-			frontend = NULL;
+		int dnum = 0;
+		if (forrecord || forepg) {
+			/* a recording, a stream, the EPG scan: a demux of the pool */
+			dnum = getDemux(channel->getTransponderId(), frontend->getNumber());
+			if (!dnum)
+				frontend = NULL;
 		} else {
-			cDemux::SetSource(dnum, frontend->fenumber);
+			/* live TV reads off demux 0; a demux of the pool the channel
+			   still holds for this transponder (it is being recorded)
+			   stays, as the recording's CA handling reads it */
+			int held = channel->getRecordDemux();
+			if (held > 0 && (unsigned int) held < dmap.size() && dmap[held].busy(time(NULL)) &&
+			    dmap[held].tpid == channel->getTransponderId())
+				dnum = held;
+		}
+		if (frontend) {
+			INFO("dyn demux: %d (fe %d)", dnum, frontend->getNumber());
+			channel->setRecordDemux(dnum);
+#ifdef ENABLE_PIP
+			channel->setPipDemux(dnum);
+#endif
+			channel->setStreamDemux(dnum);
+			if (dnum)
+				cDemux::SetSource(dnum, frontend->fenumber);
 		}
 #else
 		channel->setRecordDemux(frontend->fenumber+1);
@@ -1390,9 +1436,10 @@ bool CFEManager::lockFrontend(CFrontend * frontend, CZapitChannel * channel)
 
 	if (channel) {
 #ifdef DYNAMIC_DEMUX
+		/* demux 0, live TV's, is no one's to lock */
 		int di = channel->getRecordDemux();
-		if ((unsigned int) di < dmap.size())
-			dmap[di].Lock(channel->getTransponderId());
+		if (di > 0)
+			lockDemux(di, channel->getTransponderId(), frontend->getNumber());
 #endif
 	}
 	return true;
@@ -1408,12 +1455,18 @@ bool CFEManager::unlockFrontend(CFrontend * frontend, bool unlock_demux)
 	fbcUntie(frontend);
 	if (unlock_demux) {
 #ifdef DYNAMIC_DEMUX
-		for (unsigned int i = 1; i < dmap.size(); i++) {
-			if(dmap[i].tpid == frontend->getTsidOnid()) {
-				dmap[i].Unlock();
-				break;
-			}
-		}
+		/* the demux the lock took: in use, off this frontend, on its
+		   transponder; if it moved since (a remote tuner gone), any in
+		   use off this frontend */
+		int found = 0;
+		for (unsigned int i = 1; !found && i < dmap.size(); i++)
+			if (dmap[i].usecount && dmap[i].carries(frontend->getTsidOnid(), frontend->getNumber()))
+				found = i;
+		for (unsigned int i = 1; !found && i < dmap.size(); i++)
+			if (dmap[i].usecount && dmap[i].fe == frontend->getNumber())
+				found = i;
+		if (found)
+			dmap[found].Unlock();
 #endif
 	}
 	for(fe_map_iterator_t it = femap.begin(); it != femap.end(); it++) {

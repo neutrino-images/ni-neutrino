@@ -123,6 +123,11 @@ class CRecordInstance
 		cRecord *	record;
 		/* the frontend it read from went away; the file stays open for Resume */
 		bool		suspended;
+		/* DYNAMIC_DEMUX: the demux a timeshift holds of the pool (a
+		   recording's goes with its frontend lock) */
+		int		shift_dmx;
+		void		lockShiftDemux(CZapitChannel *channel);
+		void		unlockShiftDemux();
 #ifdef HAVE_SOFTCSA
 		bool		softcsa_record;
 		int		softcsa_fd;

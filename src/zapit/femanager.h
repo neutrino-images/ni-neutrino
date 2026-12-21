@@ -62,17 +62,25 @@ typedef struct common_fe_config {
 	int feTimeout;
 } common_fe_config_t;
 
+/* A demux of the pool DYNAMIC_DEMUX hands out: 0 is live TV's and never in
+   it, 1..n go to recordings, streams, PiP and the EPG scan. A demux carries
+   one transponder of one frontend; users of the same pair share it. */
 class CFeDmx
 {
 	private:
 		int num;
 		transponder_id_t tpid;
+		int fe;            /* the frontend it is fed from */
 		int usecount;
+		time_t reserved;   /* handed out, not locked yet */
 
 		friend class CFEManager;
 	public:
 		CFeDmx(int i);
-		void Lock(transponder_id_t id);
+		/* in use, or handed out a moment ago to whoever locks it next */
+		bool busy(time_t now) const;
+		bool carries(transponder_id_t id, int fenum) const { return tpid == id && fe == fenum; }
+		void Lock(transponder_id_t id, int fenum);
 		void Unlock();
 };
 
@@ -179,8 +187,11 @@ class CFEManager
 		bool		haveFreeFrontend();
 		void		linkFrontends(bool init = true);
 		void		copySettings(CFrontend * fe);
+		/* DYNAMIC_DEMUX: the demux for a transponder of frontend feNum, the
+		   one already carrying it or a free one (held for a few seconds for
+		   the lock); 0 when none is free */
 		int		getDemux(transponder_id_t id, int feNum);
-		bool		lockDemux(int i, transponder_id_t id);
+		bool		lockDemux(int i, transponder_id_t id, int feNum);
 		void		unlockDemux(int i);
 		bool		haveFreeDemux();
 		bool		haveSat() { return have_sat; }

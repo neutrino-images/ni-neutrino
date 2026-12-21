@@ -47,6 +47,8 @@ class CStreamInstance : public OpenThreads::Thread
 	protected:
 		bool	running;
 		cDemux * dmx;
+		/* DYNAMIC_DEMUX: the demux of the pool the stream holds, 0 for none */
+		int dmx_num;
 		CFrontend * frontend;
 		OpenThreads::Mutex mutex;
 		unsigned char * buf;

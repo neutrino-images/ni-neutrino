@@ -93,6 +93,7 @@ CStreamInstance::CStreamInstance(int clientfd, t_channel_id chid, stream_pids_t 
 	channel_id = chid;
 	running = false;
 	dmx = NULL;
+	dmx_num = 0;
 	buf = NULL;
 	frontend = NULL;
 	is_e2_stream = false;
@@ -105,6 +106,10 @@ CStreamInstance::~CStreamInstance()
 {
 	Stop();
 	Close();
+#ifdef DYNAMIC_DEMUX
+	if (dmx_num)
+		CFEManager::getInstance()->unlockDemux(dmx_num);
+#endif
 }
 
 bool CStreamInstance::Start()
@@ -248,6 +253,20 @@ bool CStreamInstance::Open()
 	if (!tmpchan)
 		return false;
 
+#ifdef DYNAMIC_DEMUX
+	/* a demux of the pool fed by the stream's frontend, held while it
+	   runs; the live channel's demux 0 follows live TV to other tuners */
+	if (frontend) {
+		int dnum = CFEManager::getInstance()->getDemux(tmpchan->getTransponderId(), frontend->getNumber());
+		if (!dnum || !CFEManager::getInstance()->lockDemux(dnum, tmpchan->getTransponderId(), frontend->getNumber())) {
+			printf("CStreamInstance::Open: no free demux\n");
+			return false;
+		}
+		dmx_num = dnum;
+		cDemux::SetSource(dnum, frontend->getNumber());
+		tmpchan->setStreamDemux(dnum);
+	}
+#endif
 	dmx = new cDemux(tmpchan->getStreamDemux());//FIXME
 	if(!dmx)
 		return false;

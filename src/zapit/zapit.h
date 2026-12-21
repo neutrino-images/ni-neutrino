@@ -157,6 +157,15 @@ class CZapit : public OpenThreads::Thread
 		CFrontend * live_fe;
 #ifdef ENABLE_PIP
 		CFrontend * pip_fe[3];
+#ifdef DYNAMIC_DEMUX
+		/* the demux each PiP holds of the pool */
+		int pip_dmx[3];
+#endif
+#endif
+#ifdef DYNAMIC_DEMUX
+		/* the demux the EPG scan holds of the pool, 0 for none */
+		int epg_dmx;
+		void releaseEpgDemux();
 #endif
 
 		audio_map_t audio_map;

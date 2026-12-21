@@ -178,6 +178,7 @@ CRecordInstance::CRecordInstance(const CTimerd::RecordingInfo * const eventinfo,
 	recMovieInfo = new MI_MOVIE_INFO();
 	record = NULL;
 	suspended = false;
+	shift_dmx = 0;
 #ifdef HAVE_SOFTCSA
 	softcsa_record = false;
 	softcsa_fd = -1;
@@ -511,7 +512,7 @@ record_error_msg_t CRecordInstance::Start(CZapitChannel * channel)
 
 		CCamManager::getInstance()->Stop(channel->getChannelID(), CCamManager::RECORD);
 		if (!autoshift)
-			CFEManager::getInstance()->unlockFrontend(frontend);
+			CFEManager::getInstance()->unlockFrontend(frontend, true);
 	}
 #endif
 
@@ -542,6 +543,8 @@ record_error_msg_t CRecordInstance::Start(CZapitChannel * channel)
 	printf("CRecordInstance::Start: fe %d demux %d\n", frontend->getNumber(), channel->getRecordDemux());
 	if(!autoshift)
 		CFEManager::getInstance()->lockFrontend(frontend, channel);//FIXME testing
+	else
+		lockShiftDemux(channel);
 
 	start_time = time(0);
 
@@ -609,6 +612,8 @@ bool CRecordInstance::Stop(bool remove_event)
 
 		if(!autoshift)
 			CFEManager::getInstance()->unlockFrontend(frontend, true);//FIXME testing
+		else
+			unlockShiftDemux();
 	}
 	suspended = false;
 
@@ -643,8 +648,32 @@ bool CRecordInstance::Suspend()
 	CCamManager::getInstance()->Stop(channel_id, CCamManager::RECORD);
 	if (!autoshift)
 		CFEManager::getInstance()->unlockFrontend(frontend, true);
+	else
+		unlockShiftDemux();
 	suspended = true;
 	return true;
+}
+
+void CRecordInstance::lockShiftDemux(CZapitChannel *channel)
+{
+#ifdef DYNAMIC_DEMUX
+	/* a timeshift does not lock its frontend, live TV goes on there; the
+	   demux it reads must not go to anyone else meanwhile */
+	int d = channel->getRecordDemux();
+	if (d > 0 && frontend && CFEManager::getInstance()->lockDemux(d, channel->getTransponderId(), frontend->getNumber()))
+		shift_dmx = d;
+#else
+	(void) channel;
+#endif
+}
+
+void CRecordInstance::unlockShiftDemux()
+{
+#ifdef DYNAMIC_DEMUX
+	if (shift_dmx)
+		CFEManager::getInstance()->unlockDemux(shift_dmx);
+#endif
+	shift_dmx = 0;
 }
 
 record_error_msg_t CRecordInstance::Resume(CFrontend *fe)
@@ -683,6 +712,8 @@ record_error_msg_t CRecordInstance::Resume(CFrontend *fe)
 	frontend = fe;
 	if (!autoshift)
 		CFEManager::getInstance()->lockFrontend(frontend, channel);
+	else
+		lockShiftDemux(channel);
 	CCamManager::getInstance()->Start(channel_id, CCamManager::RECORD);
 	suspended = false;
 	printf("%s: channel %" PRIx64 " recording_id %d: goes on, fe %d demux %d\n", __func__, channel_id, recording_id,

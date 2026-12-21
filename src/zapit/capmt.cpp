@@ -28,6 +28,7 @@
 #include "settings.h" /* CAMD_UDS_NAME         */
 #include "getservices.h"
 #include "femanager.h"
+#include "zapit.h"
 #include "debug.h"
 
 #include <ca_hal.h>
@@ -318,6 +319,36 @@ void CCamManager::StopCam(t_channel_id channel_id, CCam *cam)
 	delete cam;
 }
 
+#ifdef DYNAMIC_DEMUX
+/* The CA side names a demux device: OSCam reads the ECMs off it and the
+   CI is routed from its tuner. A cDemux unit of the pool is only a label;
+   the HAL opens the device of the frontend the unit's source names, so
+   the device is that frontend's number, not the unit's. */
+static int demuxDevice(int unit, CFrontend *frontend)
+{
+	if (unit > 0)
+		return cDemux::GetSource(unit);
+	return frontend ? frontend->getNumber() : cDemux::GetSource(0);
+}
+#endif
+
+/* the PiP (0..2) showing the channel: its decoder for SoftCSA */
+static inline int pipIndex(CZapitChannel *channel)
+{
+#if defined(DYNAMIC_DEMUX) && ENABLE_PIP
+	for (int i = 0; i < 3; i++)
+		if (CZapit::getInstance()->GetPipChannelID(i) == channel->getChannelID())
+			return i;
+	return 0;
+#elif defined(ENABLE_PIP)
+	/* fixed scheme: PiP n reads demux unit n + 1 */
+	return channel->getPipDemux() - 1;
+#else
+	(void) channel;
+	return 0;
+#endif
+}
+
 bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start, bool force_update)
 {
 	useCI = false;
@@ -403,8 +434,8 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 #if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
 //			INFO("STREAM(%d): fe_num %d stream_dmx %d", mode, frontend ? frontend->getNumber() : -1, channel->getStreamDemux());
 #ifdef DYNAMIC_DEMUX
-			source = channel->getStreamDemux();
-			demux = channel->getStreamDemux();
+			source = demuxDevice(channel->getStreamDemux(), frontend);
+			demux = source;
 #else
 			if(frontend)
 				source = frontend->getNumber();
@@ -420,8 +451,8 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 #if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
 //			INFO("RECORD(%d): fe_num %d rec_dmx %d", mode, frontend ? frontend->getNumber() : -1, channel->getRecordDemux());
 #ifdef DYNAMIC_DEMUX
-			source = channel->getRecordDemux();
-			demux = channel->getRecordDemux();
+			source = demuxDevice(channel->getRecordDemux(), frontend);
+			demux = source;
 #else
 			if (frontend)
 				source = frontend->getNumber();
@@ -437,8 +468,8 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 #if ENABLE_PIP
 #if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
 #ifdef DYNAMIC_DEMUX
-			source = channel->getPipDemux();
-			demux = channel->getPipDemux();
+			source = demuxDevice(channel->getPipDemux(), frontend);
+			demux = source;
 #else
 			if (frontend)
 			{
@@ -590,7 +621,7 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 						0, mode_source, reg_ca_mask, softcsa_passive);
 
 					if (mode == PIP)
-						CSoftCSAManager::getInstance()->setPipDevIndex(session_id, channel->getPipDemux() - 1);
+						CSoftCSAManager::getInstance()->setPipDevIndex(session_id, pipIndex(channel));
 
 					/* Rebuild the CAPMT with the allocator-assigned
 					 * demux unit so register, stop, and resubscribe all
@@ -669,7 +700,7 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 				0 /* adapter */, mode_source, reg_ca_mask, softcsa_passive);
 
 			if (mode == PIP)
-				CSoftCSAManager::getInstance()->setPipDevIndex(session_id, channel->getPipDemux() - 1);
+				CSoftCSAManager::getInstance()->setPipDevIndex(session_id, pipIndex(channel));
 
 			softcsaAddSessionPids(session_id, channel, stype);
 
