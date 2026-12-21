@@ -16,7 +16,8 @@ namespace compat
 
 /* No parameter: "on" or "off" for the standby state. "on" or "off" in "1": the
    change, sent only where the box is not already in that state, and with cec=off
-   one that leaves the television alone. ok once sent, error where it was not. */
+   one that leaves the television alone. ok once sent, error where it was not.
+   Sent while a plugin runs as well, which may be the one that asks. */
 void answerStandby(CyhookHandler &hh);
 
 } // namespace compat

@@ -33,6 +33,17 @@ namespace system
 
 Result<BoxInfo> info();
 
+/* What a power command does while a plugin the box started has not returned.
+   Refuse: Conflict PluginRunning, so a caller is told that nothing happened.
+   Queue: sent all the same, and taken by the loop once the plugin returns or
+   hands the loop's messages on. That is for a caller that can be the running
+   plugin itself, which a refusal would keep from ever sending the command. */
+enum class WhilePlugin
+{
+	Refuse,
+	Queue
+};
+
 // The four below are commands, sent and forgotten, so an ok says the command
 // reached the loop's socket and nothing about what the box did with it: standby
 // on while already in standby and standby off while not in it are both accepted
@@ -47,7 +58,7 @@ Result<void> standby(bool on);
 // does not switch it off and waking does not switch it on, whatever the CEC
 // settings say. The choice travels with the event; the loop acts on it around
 // the change, so a wake that is put off or comes from a recording boot keeps it.
-Result<void> standby(bool on, bool cec);
+Result<void> standby(bool on, bool cec, WhilePlugin plugin = WhilePlugin::Refuse);
 
 // standby(on, false) for a change the television made over CEC itself: not refused
 // while a plugin runs, as the television is already off or on; the loop takes it
@@ -59,10 +70,10 @@ Result<void> standbyFromTelevision(bool on);
 void announceStandby(bool on);
 
 // Conflict PluginRunning while a plugin runs (plugins::screenFree), for these three
-// and for standby(true); waking is never held up.
-Result<void> reboot();
-Result<void> shutdown();
-Result<void> restart();
+// and for standby(true), unless the caller asks for Queue; waking is never held up.
+Result<void> reboot(WhilePlugin plugin = WhilePlugin::Refuse);
+Result<void> shutdown(WhilePlugin plugin = WhilePlugin::Refuse);
+Result<void> restart(WhilePlugin plugin = WhilePlugin::Refuse);
 
 /* A command like the ones above: what comes back says the message reached the
    loop's socket and nothing about what the box made of it. */

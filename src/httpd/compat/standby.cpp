@@ -45,7 +45,8 @@ void answerStandby(CyhookHandler &hh)
 	if (hh.ParamList["1"] == "on")
 	{
 		if (!isInStandby())
-			sent = coreapi::system::standby(true, cec).ok();
+			// Queued behind a running plugin: the request can be that plugin's own.
+			sent = coreapi::system::standby(true, cec, coreapi::system::WhilePlugin::Queue).ok();
 	}
 	else if (hh.ParamList["1"] == "off")
 	{

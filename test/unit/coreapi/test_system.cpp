@@ -64,6 +64,41 @@ TEST_CASE("each power command names an event of its own", "[system]")
 	REQUIRE(sink.sent[2].body.empty());
 }
 
+TEST_CASE("a power command beside a running plugin is refused unless it is to be queued", "[system]")
+{
+	FakeEventSink sink;
+	InstalledEventSink installed(&sink);
+	FakePluginSource plugins;
+	plugins.running = true;
+	InstalledPluginSource installed_plugins(&plugins);
+
+	const Result<void> refused[] = {
+		system::reboot(), system::shutdown(), system::restart(),
+		system::standby(true), system::standby(true, true), system::standby(true, false)
+	};
+	for (size_t i = 0; i < sizeof(refused) / sizeof(refused[0]); i++)
+	{
+		CAPTURE(i);
+		REQUIRE_FALSE(refused[i].ok());
+		REQUIRE(refused[i].error().status == Status::Conflict);
+		REQUIRE(refused[i].error().code == ErrorCode::PluginRunning);
+	}
+	REQUIRE(sink.sent.empty());
+
+	REQUIRE(system::reboot(system::WhilePlugin::Queue).ok());
+	REQUIRE(system::shutdown(system::WhilePlugin::Queue).ok());
+	REQUIRE(system::restart(system::WhilePlugin::Queue).ok());
+	REQUIRE(system::standby(true, true, system::WhilePlugin::Queue).ok());
+	REQUIRE(system::standby(true, false, system::WhilePlugin::Queue).ok());
+
+	REQUIRE(sink.sent.size() == 5);
+	REQUIRE(sink.sent[0].id == (unsigned) NeutrinoMessages::REBOOT);
+	REQUIRE(sink.sent[1].id == (unsigned) NeutrinoMessages::SHUTDOWN);
+	REQUIRE(sink.sent[2].id == (unsigned) NeutrinoMessages::RESTART);
+	REQUIRE(sink.sent[3].id == (unsigned) NeutrinoMessages::STANDBY_ON);
+	REQUIRE(sink.sent[4].id == (unsigned) NeutrinoMessages::STANDBY_ON);
+}
+
 TEST_CASE("the two directions of standby are two events", "[system]")
 {
 	FakeEventSink sink;

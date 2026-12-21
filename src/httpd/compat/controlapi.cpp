@@ -970,11 +970,14 @@ void CControlAPI::OsInfoCGI(CyhookHandler *hh)
 }
 
 //-----------------------------------------------------------------------------
+/* The three below are sent while a plugin runs as well, where /api/v1 refuses
+   them: a plugin's script asks for them here, and its own request would be
+   refused because it runs. The loop takes them once the plugin has returned. */
 void CControlAPI::ShutdownCGI(CyhookHandler *hh)
 {
 	if (hh->ParamList.empty())
 	{
-		if (coreapi::system::shutdown().ok())
+		if (coreapi::system::shutdown(coreapi::system::WhilePlugin::Queue).ok())
 			hh->SendOk();
 		else
 			hh->SendError();
@@ -988,7 +991,7 @@ void CControlAPI::RebootCGI(CyhookHandler *hh)
 {
 	if (hh->ParamList.empty())
 	{
-		if (coreapi::system::reboot().ok())
+		if (coreapi::system::reboot(coreapi::system::WhilePlugin::Queue).ok())
 			hh->SendOk();
 		else
 			hh->SendError();
@@ -1002,7 +1005,7 @@ void CControlAPI::RestartCGI(CyhookHandler *hh)
 {
 	if (hh->ParamList.empty())
 	{
-		if (coreapi::system::restart().ok())
+		if (coreapi::system::restart(coreapi::system::WhilePlugin::Queue).ok())
 			hh->SendOk();
 		else
 			hh->SendError();

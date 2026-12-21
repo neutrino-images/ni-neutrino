@@ -55,7 +55,8 @@ bool running();
    screen, until it returns: a command for the picture or the power posted meanwhile
    would wait behind it and arrive later unasked, or go through under a plugin that hands
    the loop's messages on. Neither is what the caller was told, so such commands ask this
-   first and are refused while one runs. */
+   first and are refused while one runs. The power commands of the old /control/ addresses
+   are the exception, see system::WhilePlugin. */
 Result<void> screenFree();
 
 /* Writes whether the box keeps this plugin out of its own menus.

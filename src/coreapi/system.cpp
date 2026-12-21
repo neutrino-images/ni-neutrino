@@ -47,28 +47,34 @@ Result<BoxInfo> info()
 	return ok(std::move(out));
 }
 
+namespace
+{
+
+Result<void> allowedBeside(WhilePlugin plugin)
+{
+	if (plugin == WhilePlugin::Queue)
+		return ok();
+	return plugins::screenFree();
+}
+
+} // namespace
+
 Result<void> standby(bool on)
+{
+	return standby(on, true);
+}
+
+Result<void> standby(bool on, bool cec, WhilePlugin plugin)
 {
 	// Only going to sleep: a timer may run a script while the box sleeps, and waking stays possible.
 	if (on)
 	{
-		Result<void> screen = plugins::screenFree();
-		if (!screen.ok())
-			return screen;
+		Result<void> allowed = allowedBeside(plugin);
+		if (!allowed.ok())
+			return allowed;
 	}
-	return postEvent(on ? BoxEvent::StandbyOn : BoxEvent::StandbyOff);
-}
-
-Result<void> standby(bool on, bool cec)
-{
 	if (cec)
-		return standby(on);
-	if (on)
-	{
-		Result<void> screen = plugins::screenFree();
-		if (!screen.ok())
-			return screen;
-	}
+		return postEvent(on ? BoxEvent::StandbyOn : BoxEvent::StandbyOff);
 	return standbyFromTelevision(on);
 }
 
@@ -88,27 +94,27 @@ void announceStandby(bool on)
 	EventBus::instance().publish(e);
 }
 
-Result<void> reboot()
+Result<void> reboot(WhilePlugin plugin)
 {
-	Result<void> screen = plugins::screenFree();
-	if (!screen.ok())
-		return screen;
+	Result<void> allowed = allowedBeside(plugin);
+	if (!allowed.ok())
+		return allowed;
 	return postEvent(BoxEvent::Reboot);
 }
 
-Result<void> shutdown()
+Result<void> shutdown(WhilePlugin plugin)
 {
-	Result<void> screen = plugins::screenFree();
-	if (!screen.ok())
-		return screen;
+	Result<void> allowed = allowedBeside(plugin);
+	if (!allowed.ok())
+		return allowed;
 	return postEvent(BoxEvent::Shutdown);
 }
 
-Result<void> restart()
+Result<void> restart(WhilePlugin plugin)
 {
-	Result<void> screen = plugins::screenFree();
-	if (!screen.ok())
-		return screen;
+	Result<void> allowed = allowedBeside(plugin);
+	if (!allowed.ok())
+		return allowed;
 	return postEvent(BoxEvent::Restart);
 }
 

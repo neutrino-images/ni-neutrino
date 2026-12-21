@@ -140,6 +140,29 @@ TEST_CASE("control/standby answers the state without a parameter and an error fo
 	}
 }
 
+TEST_CASE("control/standby is sent while a plugin runs, which may be the one that asks", "[compat][standby]")
+{
+	FakePluginSource plugins;
+	plugins.running = true;
+	InstalledPluginSource in_plugins(&plugins);
+	{
+		StandbyBox box(false);
+		REQUIRE(ask("on", "") == "ok");
+		REQUIRE(ask("on", "off") == "ok");
+		REQUIRE(box.events.sent.size() == 2);
+		REQUIRE(box.events.sent[0].id == (unsigned) NeutrinoMessages::STANDBY_ON);
+		REQUIRE(box.events.sent[0].body.empty());
+		REQUIRE(box.events.sent[1].id == (unsigned) NeutrinoMessages::STANDBY_ON);
+		REQUIRE(box.events.sent[1].body == std::string(1, (char) NeutrinoStandby::leave_tv));
+	}
+	{
+		StandbyBox box(true);
+		REQUIRE(ask("off", "") == "ok");
+		REQUIRE(box.events.sent.size() == 1);
+		REQUIRE(box.events.sent[0].id == (unsigned) NeutrinoMessages::STANDBY_OFF);
+	}
+}
+
 TEST_CASE("control/standby whose change did not go out answers error", "[compat][standby]")
 {
 	StandbyBox box(false);
