@@ -81,6 +81,7 @@ libneutrino_gui_a_SOURCES = \
 	audiomute.cpp \
 	audioplayer.cpp \
 	audioplayer_setup.cpp\
+	audioview.cpp \
 	bookmarkmanager.cpp \
 	bouquetlist.cpp \
 	buildinfo.cpp \
