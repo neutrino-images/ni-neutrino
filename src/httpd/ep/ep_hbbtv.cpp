@@ -244,7 +244,9 @@ const Endpoint kHbbtvEndpoints[] = {
 	{ Method::Post, "/api/v1/hbbtv/window", AuthLevel::Write,
 	  "puts the picture where the HbbTV page shows its video",
 	  "Scales the picture to the place of the video element on the page, given in the pixels of the "
-	  "page; a video on (almost) the whole page, or none, gets the whole screen.\n\n" HBBTV_ONLY_LOCAL
+	  "page; a video on (almost) the whole page, or none, gets the whole screen. Without a video of the "
+	  "page, live television goes there: the TV window of a start page (its `video/broadcast` object), "
+	  "until a full-screen window or `POST /api/v1/hbbtv/stop`.\n\n" HBBTV_ONLY_LOCAL
 	  "**Refusals:**\n"
 	  "- `403 not-from-this-box`: asked by another machine.\n\n"
 	  "**Related:** `POST /api/v1/hbbtv/play`.",

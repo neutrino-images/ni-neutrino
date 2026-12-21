@@ -117,10 +117,19 @@ class RealHbbtvMedia : public HbbtvMedia
 		void window(int x, int y, int width, int height, int page_width, int page_height)
 		{
 			std::lock_guard<std::mutex> lock(mutex);
-			if (!playback || page_width <= 0 || page_height <= 0)
+			if (page_width <= 0 || page_height <= 0)
 				return;
 			/* nothing to show, or (almost) the whole page: the full screen */
-			if (width <= 0 || height <= 0 || (width >= page_width - 2 && height >= page_height - 2))
+			bool full = width <= 0 || height <= 0 || (width >= page_width - 2 && height >= page_height - 2);
+			if (!playback)
+			{
+				/* no video of the application: live television, in the
+				   TV window of the page (video/broadcast object) */
+				if (full && !live_window)
+					return;
+				live_window = !full;
+			}
+			if (full)
 				videoDecoder->Pig(-1, -1, -1, -1);
 			else
 				videoDecoder->Pig(x, y, width, height, page_width, page_height);
@@ -185,6 +194,13 @@ class RealHbbtvMedia : public HbbtvMedia
 				g_Zapit->unlockPlayBack();
 				live_locked = false;
 			}
+			/* the browser is gone (its plugin stops), or a video of the
+			   application starts: live television in full screen again */
+			if (live_window)
+			{
+				videoDecoder->Pig(-1, -1, -1, -1);
+				live_window = false;
+			}
 			state = "idle";
 		}
 
@@ -195,6 +211,7 @@ class RealHbbtvMedia : public HbbtvMedia
 		int start_position = 0;
 		std::string state = "idle";
 		bool live_locked = false;
+		bool live_window = false;
 };
 
 RealHbbtvMedia g_real_hbbtv_media;
