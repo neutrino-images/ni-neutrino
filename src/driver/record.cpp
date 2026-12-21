@@ -177,6 +177,7 @@ CRecordInstance::CRecordInstance(const CTimerd::RecordingInfo * const eventinfo,
 	cMovieInfo = new CMovieInfo();
 	recMovieInfo = new MI_MOVIE_INFO();
 	record = NULL;
+	suspended = false;
 #ifdef HAVE_SOFTCSA
 	softcsa_record = false;
 	softcsa_fd = -1;
@@ -597,14 +598,19 @@ bool CRecordInstance::Stop(bool remove_event)
 		softcsa_record = false;
 	} else
 #endif
+	if (record)
 	{
 		/* Stop do close fd - if started */
 		record->Stop();
 	}
-	CCamManager::getInstance()->Stop(channel_id, CCamManager::RECORD);
+	/* a suspended recording gave its frontend and CA slot up already */
+	if (!suspended) {
+		CCamManager::getInstance()->Stop(channel_id, CCamManager::RECORD);
 
-	if(!autoshift)
-		CFEManager::getInstance()->unlockFrontend(frontend, true);//FIXME testing
+		if(!autoshift)
+			CFEManager::getInstance()->unlockFrontend(frontend, true);//FIXME testing
+	}
+	suspended = false;
 
 	if (autoshift && move_ts2rec)
 		CMoviePlayerGui::getInstance().moveTimeshift();
@@ -622,6 +628,66 @@ bool CRecordInstance::Stop(bool remove_event)
 	WaitRecMsg(end_time, 2);
 	hintBox.hide();
 	return true;
+}
+
+bool CRecordInstance::Suspend()
+{
+	if (suspended || !record)
+		return false; /* SoftCSA records off its own pipe */
+	printf("%s: channel %" PRIx64 " recording_id %d: frontend %d gone\n", __func__, channel_id, recording_id,
+	       frontend ? frontend->getNumber() : -1);
+	/* closes the file; Resume opens it again */
+	record->Stop();
+	delete record;
+	record = NULL;
+	CCamManager::getInstance()->Stop(channel_id, CCamManager::RECORD);
+	if (!autoshift)
+		CFEManager::getInstance()->unlockFrontend(frontend, true);
+	suspended = true;
+	return true;
+}
+
+record_error_msg_t CRecordInstance::Resume(CFrontend *fe)
+{
+	CZapitChannel *channel = CServiceManager::getInstance()->FindChannel(channel_id);
+	if (!channel || !fe)
+		return RECORD_INVALID_CHANNEL;
+
+	std::string tsfile = std::string(filename) + ".ts";
+	int fd = open(tsfile.c_str(), O_CREAT | O_WRONLY | O_APPEND | O_SYNC | O_LARGEFILE | O_CLOEXEC,
+		      S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+	if (fd < 0) {
+		perror(tsfile.c_str());
+		return RECORD_INVALID_DIRECTORY;
+	}
+	/* PAT and PMT again, so a player that starts reading here finds them */
+	CGenPsi psi;
+	CollectRecordPids(channel);
+	AddRecordPidsToPsi(psi, channel);
+	psi.genpsi(fd);
+
+#if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
+	record = new cRecord(channel->getRecordDemux(), g_settings.recording_bufsize_dmx * 1024 * 1024, g_settings.recording_bufsize * 1024 * 1024);
+	record->setFailureCallback(&recordingFailureHelper, this);
+#else
+	record = new cRecord(channel->getRecordDemux());
+#endif
+	record->Open();
+	if (!record->Start(fd, (unsigned short) allpids.PIDs.vpid, (unsigned short *) apids, numpids, channel_id)) {
+		record->Stop();
+		delete record;
+		record = NULL;
+		close(fd);
+		return RECORD_FAILURE;
+	}
+	frontend = fe;
+	if (!autoshift)
+		CFEManager::getInstance()->lockFrontend(frontend, channel);
+	CCamManager::getInstance()->Start(channel_id, CCamManager::RECORD);
+	suspended = false;
+	printf("%s: channel %" PRIx64 " recording_id %d: goes on, fe %d demux %d\n", __func__, channel_id, recording_id,
+	       frontend->getNumber(), channel->getRecordDemux());
+	return RECORD_OK;
 }
 
 bool CRecordInstance::Update(bool &ended)
@@ -1263,6 +1329,7 @@ CRecordManager::CRecordManager()
 	durations.clear();
 	autoshift = false;
 	shift_timer = 0;
+	move_timer = 0;
 	menu = NULL;
 #if 0
 	check_timer = 0;
@@ -1858,8 +1925,82 @@ bool CRecordManager::Update(const t_channel_id channel_id)
 	return found;
 }
 
+/* a popup that does not hold the main loop, the way zapit shows its own */
+static void recordPopup(const std::string &text)
+{
+	std::string t = text + "&timeout=10";
+	unsigned char *data = new unsigned char[t.size() + 1];
+	memcpy(data, t.c_str(), t.size() + 1);
+	if (!g_RCInput->postMsg(NeutrinoMessages::EVT_POPUP, (neutrino_msg_data_t)data, false))
+		delete[] data;
+}
+
+/* the frontend went away under its recordings (tuner sharing: the box that
+   lent it took it back): they wait and go on in the same file off another
+   tuner, tried now and then every few seconds until one is free */
+void CRecordManager::MoveRecordings(int fe_number)
+{
+	bool any = false;
+	mutex.lock();
+	for (recmap_iterator_t it = recmap.begin(); it != recmap.end(); ++it) {
+		CRecordInstance *inst = it->second;
+		if (inst->frontend && inst->frontend->getNumber() == fe_number && inst->Suspend())
+			any = true;
+	}
+	mutex.unlock();
+	if (any)
+		ResumeRecordings();
+}
+
+void CRecordManager::ResumeRecordings()
+{
+	std::vector<std::string> moved, waiting_now;
+	bool waiting = false;
+	mutex.lock();
+	for (recmap_iterator_t it = recmap.begin(); it != recmap.end(); ++it) {
+		CRecordInstance *inst = it->second;
+		if (!inst->Suspended())
+			continue;
+		CZapitChannel *channel = CServiceManager::getInstance()->FindChannel(inst->GetChannelId());
+		std::string name = channel ? channel->getName() : inst->GetEpgTitle();
+		CFrontend *fe = NULL;
+		if (CutBackNeutrino(inst->GetChannelId(), fe) && inst->Resume(fe) == RECORD_OK) {
+			moved.push_back(name);
+			continue;
+		}
+		waiting = true;
+		if (!move_timer)
+			waiting_now.push_back(name);
+	}
+	mutex.unlock();
+
+	if (waiting && !move_timer)
+		move_timer = g_RCInput->addTimer(5 * 1000 * 1000, false);
+	else if (!waiting && move_timer) {
+		g_RCInput->killTimer(move_timer);
+		move_timer = 0;
+	}
+	char text[512];
+	for (size_t i = 0; i < moved.size(); i++) {
+		snprintf(text, sizeof(text), g_Locale->getText(LOCALE_TUNERSHARE_MOVED), moved[i].c_str());
+		recordPopup(text);
+	}
+	for (size_t i = 0; i < waiting_now.size(); i++) {
+		snprintf(text, sizeof(text), g_Locale->getText(LOCALE_TUNERSHARE_REC_WAITING), waiting_now[i].c_str());
+		recordPopup(text);
+	}
+}
+
 int CRecordManager::handleMsg(const neutrino_msg_t msg, neutrino_msg_data_t data)
 {
+	if (msg == NeutrinoMessages::EVT_TUNERSHARE_LOST) {
+		MoveRecordings((int)data);
+		return messages_return::handled;
+	}
+	if (msg == NeutrinoMessages::EVT_TIMER && move_timer && data == move_timer) {
+		ResumeRecordings();
+		return messages_return::handled;
+	}
 	if(msg == NeutrinoMessages::EVT_ZAP_COMPLETE) {
 		g_RCInput->killTimer (shift_timer);
 		if (g_settings.timeshift_auto) {

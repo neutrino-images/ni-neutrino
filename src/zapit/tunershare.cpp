@@ -99,6 +99,8 @@ const int LOST_SECONDS = 30;
 /* a remote tuner allocated but not yet locked or live: kept for this long */
 const int GRACE_SECONDS = 10;
 const int MAX_CONNECTIONS = 16;
+/* live TV without a tuner after a take-back: zapped again this often */
+const int LIVE_RETRY_SECONDS = 5;
 const int MAX_VTUNERS = 16;
 
 typedef std::chrono::steady_clock Clock;
@@ -682,12 +684,12 @@ class VTuner
 struct Peer {
 	std::string id, name, model, version, system, address;
 	int api, stream;
-	bool share;
-	Json::Value tuners;
 	int v, vmin;       /* the versions it speaks */
 	/* its abilities beyond the base; one is used only when both boxes list
 	   it (this one lists none yet) */
 	std::set<std::string> features;
+	bool share;
+	Json::Value tuners;
 	Clock::time_point seen;
 	Peer() : api(8090), stream(STREAM_PORT), v(PROTOCOL), vmin(PROTOCOL), share(false) {}
 	/* the version both speak: the lower best one, if neither dropped it */
@@ -756,7 +758,7 @@ struct TunerShareImpl {
 	std::atomic<int> connections;
 	bool started;
 
-	TunerShareImpl() : udp_fd(-1), listen_fd(-1), quit(false), announce_now(false), connections(0), started(false)
+	TunerShareImpl() : udp_fd(-1), listen_fd(-1), quit(false), announce_now(false), connections(0), started(false), live_retry(false)
 	{
 		for (int i = 0; i < MAX_VTUNERS; i++)
 			pool[i] = NULL;
@@ -886,9 +888,9 @@ struct TunerShareImpl {
 			j["name"] = selfName();
 			j["model"] = std::string(get_hwcaps()->boxvendor) + " " + get_hwcaps()->boxname;
 			j["version"] = std::string("neutrino ") + PACKAGE_VERSION;
+			j["system"] = "neutrino";
 			j["api"] = STREAM_PORT; /* the stream port answers the lease too */
 			j["stream"] = STREAM_PORT;
-			j["system"] = "neutrino";
 			j["share"] = shareOn();
 			if (shareOn()) {
 				for (int i = 0; i < fem->getFrontendCount(); i++) {
@@ -946,12 +948,12 @@ struct TunerShareImpl {
 		p.name = j.get("name", "").asString().substr(0, 60);
 		p.model = j.get("model", "").asString().substr(0, 30);
 		p.version = j.get("version", "").asString().substr(0, 30);
-		p.address = ipText(from);
-		p.api = j.get("api", 8090).asInt();
 		/* the software it runs; boxes without the field: neutrino names
 		   itself in "version", any other is evo */
 		p.system = j["system"].isString() ? j["system"].asString().substr(0, 20) :
 			   p.version.compare(0, 9, "neutrino ") == 0 ? "neutrino" : "evo";
+		p.address = ipText(from);
+		p.api = j.get("api", 8090).asInt();
 		p.stream = j.get("stream", STREAM_PORT).asInt();
 		p.v = j["v"].asInt();
 		p.vmin = j["vmin"].isInt() ? std::min(j["vmin"].asInt(), p.v) : p.v;
@@ -1245,14 +1247,14 @@ struct TunerShareImpl {
 			}
 			from_name = c[from].get("name", from).asString();
 		}
-		WireTp tp;
-		if (!tpFromJson(b["tp"], tp)) {
 		int v = b.get("v", 1).isInt() ? b.get("v", 1).asInt() : 0;
 		if (v < PROTOCOL_MIN || v > PROTOCOL) {
 			httpError(fd, 409, "incompatible", selfName() + " speaks protocol " + std::to_string(PROTOCOL_MIN) + "-" +
 				  std::to_string(PROTOCOL));
 			return;
 		}
+		WireTp tp;
+		if (!tpFromJson(b["tp"], tp)) {
 			httpError(fd, 400, "bad-tp", "transponder missing");
 			return;
 		}
@@ -1730,9 +1732,9 @@ struct TunerShareImpl {
 			return false;
 		req["from"] = self_id;
 		req["name"] = name;
+		req["v"] = peer.common();
 		req["tuner"] = s->tuner;
 		req["tp"] = tp;
-		req["v"] = peer.common();
 		CHTTPTool http;
 		std::vector<std::string> headers;
 		headers.push_back("Authorization: Bearer " + token);
@@ -1837,18 +1839,47 @@ struct TunerShareImpl {
 		s->fe->tuned = false;
 		markLost(s->key);
 		announce_now = true;
+		/* recordings on it move to another tuner */
+		if (g_RCInput)
+			g_RCInput->postMsg(NeutrinoMessages::EVT_TUNERSHARE_LOST, (neutrino_msg_data_t)s->fe->getNumber(), false);
 		if (CFEManager::getInstance()->getLiveFE() == s->fe && !CZapit::getInstance()->isStandby()) {
 			char text[256];
 			snprintf(text, sizeof(text), loc(LOCALE_TUNERSHARE_LOST, "Tuner sharing: %s took its tuner back"),
 				 s->box_name.c_str());
 			showOnTv(NeutrinoMessages::EVT_POPUP, text, 0);
-			/* zap again: an own tuner or another remote one, if there is one */
-			t_channel_id chid = CZapit::getInstance()->GetCurrentChannelID();
-			std::thread([chid] {
-				CZapitClient zc;
-				zc.zapTo_serviceID_NOWAIT(chid);
-			}).detach();
+			retryLive(CZapit::getInstance()->GetCurrentChannelID());
 		}
+	}
+
+	/* live TV lost its remote tuner: zapped again now and every few seconds
+	   (an own tuner or another remote one that becomes free) until a tuner
+	   carries the channel or the channel, the mode or the box changes */
+	std::atomic<bool> live_retry;
+
+	void retryLive(t_channel_id chid)
+	{
+		if (live_retry.exchange(true))
+			return;
+		std::thread([this, chid] {
+			set_threadname("zap:tsharelive");
+			for (;;) {
+				{
+					CZapitClient zc;
+					zc.zapTo_serviceID_NOWAIT(chid);
+				}
+				for (int i = 0; i < LIVE_RETRY_SECONDS * 2 && !quit; i++)
+					usleep(500 * 1000);
+				CZapit *z = CZapit::getInstance();
+				CZapitChannel *ch = CServiceManager::getInstance()->FindChannel(chid);
+				if (quit || !ch || z->isStandby() || z->GetCurrentChannelID() != chid)
+					break;
+				CFrontend *fe = CFEManager::getInstance()->getLiveFE();
+				if (fe && fe->tuned && fe->sameTsidOnid(ch->getTransponderId()))
+					break;
+				INFO("tunershare: live channel still without a tuner, zapping again");
+			}
+			live_retry = false;
+		}).detach();
 	}
 
 	bool sendPids(Session &s, const std::vector<uint16_t> &pids)
@@ -2035,10 +2066,13 @@ std::vector<CTunerShare::Box> CTunerShare::getBoxes()
 		b.use = c.get("use", true).asBool();
 		b.online = p != d->peers.end() && p->second.online();
 		b.share = b.online && p->second.share;
+		b.compatible = p == d->peers.end() || p->second.compatible();
+		b.update_self = !b.compatible && p->second.selfOlder();
 		if (p != d->peers.end()) {
 			b.name = p->second.name;
 			b.model = p->second.model;
 			b.version = p->second.version;
+			b.system = p->second.system;
 			b.address = p->second.address;
 			for (Json::Value::ArrayIndex i = 0; i < p->second.tuners.size(); i++) {
 				const Json::Value &t = p->second.tuners[i];
@@ -2066,13 +2100,14 @@ bool CTunerShare::requestPairing(const std::string &box_id, std::string &error)
 	Peer p;
 	if (!d->peerOf(box_id, p)) {
 		error = "box not reachable";
-		b.compatible = p == d->peers.end() || p->second.compatible();
-		b.update_self = !b.compatible && p->second.selfOlder();
+		return false;
+	}
+	if (!p.compatible()) {
+		error = "the box speaks another protocol";
 		return false;
 	}
 	Json::Value j, ans;
 	j["id"] = d->self_id;
-			b.system = p->second.system;
 	j["name"] = getName();
 	return request(p.address, p.stream, "PAIR " + compactJson(j), ans, error);
 }
@@ -2102,10 +2137,6 @@ bool CTunerShare::completePairing(const std::string &box_id, const std::string &
 	b["use"] = true;
 	d->lost.erase(box_id);
 	d->save();
-	if (!p.compatible()) {
-		error = "the box speaks another protocol";
-		return false;
-	}
 	INFO("tunershare: paired with %s", p.name.c_str());
 	return true;
 }
@@ -2135,6 +2166,9 @@ std::vector<CTunerShare::Client> CTunerShare::getClients()
 		cl.id = mem[i];
 		cl.name = c[mem[i]].get("name", mem[i]).asString();
 		cl.address = c[mem[i]].get("address", "").asString();
+		std::map<std::string, Peer>::iterator p = d->peers.find(cl.id);
+		if (p != d->peers.end())
+			cl.system = p->second.system;
 		cl.using_now = false;
 		for (std::map<std::string, std::shared_ptr<Lease> >::iterator it = d->leases.begin(); it != d->leases.end(); ++it)
 			if (it->second->from == cl.id)
@@ -2166,9 +2200,6 @@ std::vector<CTunerShare::Remote> CTunerShare::getRemotes()
 		Remote r;
 		r.key = it->first;
 		r.box_name = it->second->box_name;
-		std::map<std::string, Peer>::iterator p = d->peers.find(cl.id);
-		if (p != d->peers.end())
-			cl.system = p->second.system;
 		r.frontend = it->second->vt.frontend();
 		r.active = it->second->active;
 		out.push_back(r);

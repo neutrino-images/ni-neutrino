@@ -3115,6 +3115,7 @@ tunershare.free free
 tunershare.head Tuner sharing
 tunershare.incompatible incompatible
 tunershare.lost Tuner sharing: %s took its tuner back
+tunershare.moved Tuner sharing: the recording of %s goes on on another tuner
 tunershare.name Name in the network
 tunershare.no_share lends no tuners
 tunershare.no_vtuner The driver of this box has no virtual tuners: it can lend tuners but not use others'
@@ -3131,15 +3132,16 @@ tunershare.paired paired
 tunershare.pairing_invalid Tuner sharing: the pairing with %s is no longer valid, please pair again
 tunershare.pin PIN
 tunershare.pin_hint the PIN the other box shows on its TV
+tunershare.rec_waiting Tuner sharing: %s took its tuner back, the recording waits for a free tuner
 tunershare.refresh Refresh
 tunershare.remotes Tuners of other boxes in use
 tunershare.revoke_ask Revoke the access of %s to the tuners of this box?
 tunershare.share Lend tuners
 tunershare.unpair Unpair
-tunershare.use Use tuners of other boxes
-tunershare.use_box Use the tuners of this box
 tunershare.update_other %s needs an update
 tunershare.update_self this box needs an update
+tunershare.use Use tuners of other boxes
+tunershare.use_box Use the tuners of this box
 tunershare.via via %s
 unicable.clash_freq Tuner %d already uses the frequency %d MHz on the same cable.\nEvery tuner needs a user band of its own, or the two disturb each other.
 unicable.clash_scr Tuner %d already uses SCR %d on the same cable.\nEvery tuner needs a user band of its own, or the two disturb each other.

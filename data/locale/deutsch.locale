@@ -3115,6 +3115,7 @@ tunershare.free frei
 tunershare.head Tuner-Sharing
 tunershare.incompatible inkompatibel
 tunershare.lost Tuner-Sharing: %s hat seinen Tuner zurückgenommen
+tunershare.moved Tuner-Sharing: Aufnahme von %s läuft auf einem anderen Tuner weiter
 tunershare.name Name im Netzwerk
 tunershare.no_share gibt keine Tuner frei
 tunershare.no_vtuner Der Treiber dieser Box hat keine virtuellen Tuner: sie kann Tuner verleihen, aber keine fremden nutzen
@@ -3131,15 +3132,16 @@ tunershare.paired gekoppelt
 tunershare.pairing_invalid Tuner-Sharing: Die Kopplung mit %s ist nicht mehr gültig, bitte neu koppeln
 tunershare.pin PIN
 tunershare.pin_hint die PIN, die die andere Box auf ihrem Fernseher zeigt
+tunershare.rec_waiting Tuner-Sharing: %s hat seinen Tuner zurückgenommen, die Aufnahme wartet auf einen freien Tuner
 tunershare.refresh Aktualisieren
 tunershare.remotes Genutzte Tuner anderer Boxen
 tunershare.revoke_ask Den Zugriff von %s auf die Tuner dieser Box entziehen?
 tunershare.share Tuner freigeben
 tunershare.unpair Entkoppeln
-tunershare.use Tuner anderer Boxen nutzen
-tunershare.use_box Tuner dieser Box nutzen
 tunershare.update_other %s braucht ein Update
 tunershare.update_self diese Box braucht ein Update
+tunershare.use Tuner anderer Boxen nutzen
+tunershare.use_box Tuner dieser Box nutzen
 tunershare.via über %s
 unicable.clash_freq Tuner %d nutzt am selben Kabel bereits die Frequenz %d MHz.\nJeder Tuner braucht ein eigenes Userband, sonst stören sich die beiden.
 unicable.clash_scr Tuner %d nutzt am selben Kabel bereits SCR %d.\nJeder Tuner braucht ein eigenes Userband, sonst stören sich die beiden.

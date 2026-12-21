@@ -164,6 +164,11 @@ struct NeutrinoMessages
 		   is the one that changes them; data: the libstb-hal CEC event */
 		EVT_HDMI_CEC_REQUEST			= CRCInput::RC_Events + 70,
 
+		/* from zapit's tuner sharing: the box that lent a tuner took it
+		   back, the recordings on it move to another one; data: the
+		   frontend's number */
+		EVT_TUNERSHARE_LOST			= CRCInput::RC_Events + 71,
+
 		/* END of CRCInput::RC_Events */
 
 		EVT_CURRENTEPG				= CRCInput::RC_WithData +  1,
