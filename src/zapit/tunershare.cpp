@@ -620,6 +620,18 @@ class VTuner
 				closeIt();
 				return false;
 			}
+			/* the HAL reads a frontend's TS off the demux device of its number
+			   (and, without DYNAMIC_DEMUX, records off unit number + 1): a
+			   frontend past them gets no data; later vtuners lie further out */
+			bool no_demux = access(("/dev/dvb/adapter0/demux" + std::to_string(frontend_)).c_str(), F_OK) != 0;
+#ifndef DYNAMIC_DEMUX
+			no_demux = no_demux || frontend_ + 1 >= MAX_DMX_UNITS;
+#endif
+			if (no_demux) {
+				error = "vtuner" + std::to_string(index_) + ": frontend " + std::to_string(frontend_) + " has no demux";
+				closeIt();
+				return false;
+			}
 			type_ = typeBuf;
 			return true;
 		}
@@ -1413,12 +1425,31 @@ struct TunerShareImpl {
 			sendAll(fd, errLine("no-lease", "unknown lease"));
 			return;
 		}
+#ifdef DYNAMIC_DEMUX
+		/* a demux of the pool, held while the stream runs */
+		transponder_id_t tp = le->fe->getTsidOnid();
+		int dnum = CFEManager::getInstance()->getDemux(tp, le->fe->getNumber());
+		if (!dnum || !CFEManager::getInstance()->lockDemux(dnum, tp, le->fe->getNumber())) {
+			WARN("tunershare: no free demux for %s", le->from_name.c_str());
+			sendAll(fd, errLine("no-demux", selfName() + " has no free demux"));
+			{
+				std::lock_guard<std::mutex> l(m);
+				le->sock = -1;
+			}
+			endLease(le);
+			return;
+		}
+#else
 		int dnum = le->fe->getNumber() + 1;
+#endif
 		INFO("tunershare: tuner %d to %s (demux %d)", le->fe->getNumber(), le->from_name.c_str(), dnum);
 		int snd = 2 << 20;
 		setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &snd, sizeof(snd));
 		if (!le->stop && sendAll(fd, std::string("OK\n")))
 			streamLoop(fd, *le, dnum, buf);
+#ifdef DYNAMIC_DEMUX
+		CFEManager::getInstance()->unlockDemux(dnum);
+#endif
 		{
 			std::lock_guard<std::mutex> l(m);
 			le->sock = -1;
