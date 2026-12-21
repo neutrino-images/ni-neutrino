@@ -79,8 +79,6 @@ libneutrino_gui_a_SOURCES = \
 	audio_select.cpp \
 	audio_setup.cpp \
 	audiomute.cpp \
-	audioplayer.cpp \
-	audioplayer_setup.cpp\
 	audioview.cpp \
 	bookmarkmanager.cpp \
 	bouquetlist.cpp \
@@ -159,6 +157,12 @@ libneutrino_gui_a_SOURCES = \
 if ENABLE_NI_WEB
 libneutrino_gui_a_SOURCES += \
 	webserver_setup.cpp
+endif
+
+if ENABLE_AUDIOPLAYER
+libneutrino_gui_a_SOURCES += \
+	audioplayer.cpp \
+	audioplayer_setup.cpp
 endif
 
 if ENABLE_PIP

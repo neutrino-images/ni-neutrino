@@ -15,8 +15,8 @@ body examples their routes accepted	31
 body members the examples carry	30
 choice value names compared	589
 choices compared against a screen	0
-chooser call sites read	491
-chooser call sites read whole	491
+chooser call sites read	492
+chooser call sites read whole	492
 conditions checked	50
 defaults compared against the program	262
 defaults compared against this build's own load	260
@@ -38,7 +38,7 @@ labels compared against a chooser	8
 labels compared against a number chooser	0
 labels compared against a stated field	1
 labels compared against the locale names	482
-labels stated beside a field	484
+labels stated beside a field	485
 list, records and flag file rows	27
 lists and lists of records held to a read of the load	5
 locale names the program has	3346

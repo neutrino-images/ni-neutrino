@@ -164,8 +164,10 @@ struct button_label PictureViewerButtons2[PictureViewerButtons2Count] =
 int CPictureViewerGui::exec(CMenuTarget* parent, const std::string & actionKey)
 {
 	audioplayer = false;
+#ifdef ENABLE_AUDIOPLAYER
 	if (actionKey == "audio")
 		audioplayer = true;
+#endif
 
 	selected = 0;
 
@@ -278,8 +280,10 @@ int CPictureViewerGui::show()
 	bool loop=true;
 	bool update=true;
 
+#ifdef ENABLE_AUDIOPLAYER
 	if (audioplayer)
 		m_currentTitle = m_audioPlayer->getAudioPlayerM_current();
+#endif
 
 	CAudioMute::getInstance()->enableMuteIcon(false);
 	CInfoClock::getInstance()->enableInfoClock(false);
@@ -294,8 +298,10 @@ int CPictureViewerGui::show()
 			paint();
 		}
 
+#ifdef ENABLE_AUDIOPLAYER
 		if (audioplayer)
 			m_audioPlayer->wantNextPlay();
+#endif
 
 		if (m_state!=SLIDESHOW)
 			timeout=50; // egal
@@ -614,6 +620,7 @@ int CPictureViewerGui::show()
 		{
 			// FIXME: do not accept volume-keys while decoding
 		}
+#ifdef ENABLE_AUDIOPLAYER
 		// control keys for audioplayer
 		else if (audioplayer)
 		{
@@ -650,6 +657,7 @@ int CPictureViewerGui::show()
 				m_audioPlayer->playPrev();
 			}
 		}
+#endif
 		else if (msg == NeutrinoMessages::CHANGEMODE)
 		{
 			if ((data & NeutrinoModes::mode_mask) !=NeutrinoModes::mode_pic)

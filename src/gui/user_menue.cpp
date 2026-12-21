@@ -425,6 +425,7 @@ bool CUserMenu::showUserMenu(neutrino_msg_t msg)
 				menu_item->setHint(NEUTRINO_ICON_HINT_APLAY, LOCALE_MENU_HINT_APLAY);
 				break;
 			}
+#ifdef ENABLE_AUDIOPLAYER
 			case SNeutrinoSettings::ITEM_INETPLAYER:
 			{
 				keyhelper.get(&key, &icon);
@@ -432,6 +433,7 @@ bool CUserMenu::showUserMenu(neutrino_msg_t msg)
 				menu_item->setHint(NEUTRINO_ICON_HINT_INETRADIO, LOCALE_MENU_HINT_INETRADIO);
 				break;
 			}
+#endif
 			case SNeutrinoSettings::ITEM_TUNER_RESTART:
 			{
 				keyhelper.get(&key, &icon);

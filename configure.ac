@@ -741,6 +741,13 @@ if test "$enable_dynamicdemux" = "yes"; then
 	AC_DEFINE(DYNAMIC_DEMUX, 1, [enable dynamic demux])
 fi
 
+AC_ARG_ENABLE(audioplayer,
+	AS_HELP_STRING([--enable-audioplayer], [enable the audio player and internet radio @<:@default=no@:>@]))
+if test "$enable_audioplayer" = "yes"; then
+	AC_DEFINE(ENABLE_AUDIOPLAYER, 1, [enable the audio player and internet radio])
+fi
+AM_CONDITIONAL(ENABLE_AUDIOPLAYER, test "$enable_audioplayer" = "yes")
+
 AC_ARG_ENABLE(fribidi,
 	AS_HELP_STRING([--enable-fribidi], [enable fribidi support @<:@default=no@:>@]))
 if test "$enable_fribidi" = "yes"; then

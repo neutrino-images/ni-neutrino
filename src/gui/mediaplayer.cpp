@@ -64,8 +64,10 @@ CMediaPlayerMenu::CMediaPlayerMenu()
 {
 	width = 40;
 
+#ifdef ENABLE_AUDIOPLAYER
 	audioPlayer = NULL;
 	inetPlayer = NULL;
+#endif
 	pictureViewer = NULL;
 }
 
@@ -90,8 +92,10 @@ void CMediaPlayerMenu::destroyInstance()
 
 CMediaPlayerMenu::~CMediaPlayerMenu()
 {
+#ifdef ENABLE_AUDIOPLAYER
 	delete audioPlayer;
 	delete inetPlayer;
+#endif
 	delete pictureViewer;
 }
 
@@ -101,6 +105,7 @@ int CMediaPlayerMenu::exec(CMenuTarget *parent, const std::string &actionKey)
 		parent->hide();
 
 	CAudioMute *audiomute = CAudioMute::getInstance();
+#ifdef ENABLE_AUDIOPLAYER
 	if (actionKey == "audioplayer")
 	{
 		if (audioPlayer == NULL)
@@ -115,7 +120,9 @@ int CMediaPlayerMenu::exec(CMenuTarget *parent, const std::string &actionKey)
 		int res = inetPlayer->exec(NULL, "init");
 		return res;
 	}
-	else if (actionKey == "moviebrowser")
+	else
+#endif
+	if (actionKey == "moviebrowser")
 	{
 		audiomute->enableMuteIcon(false);
 		/* The browser's file selection turns the clock on when it closes, for
@@ -163,6 +170,7 @@ int CMediaPlayerMenu::initMenuMedia(CMenuWidget *m, CPersonalizeGui *p)
 
 	bool enabled = !CMoviePlayerGui::getInstance().Playing();
 
+#ifdef ENABLE_AUDIOPLAYER
 	// audio player
 	CMenuForwarder *fw_audio = new CMenuForwarder(LOCALE_MAINMENU_AUDIOPLAYER, enabled, NULL, this, "audioplayer", CRCInput::RC_red);
 	fw_audio->setHint(NEUTRINO_ICON_HINT_APLAY, LOCALE_MENU_HINT_APLAY);
@@ -172,6 +180,7 @@ int CMediaPlayerMenu::initMenuMedia(CMenuWidget *m, CPersonalizeGui *p)
 	CMenuForwarder *fw_inet = new CMenuForwarder(LOCALE_INETRADIO_NAME, enabled, NULL, this, "inetplayer", CRCInput::RC_green);
 	fw_inet->setHint(NEUTRINO_ICON_HINT_INETRADIO, LOCALE_MENU_HINT_INETRADIO);
 	personalize->addItem(multimedia_menu, fw_inet, &g_settings.personalize[SNeutrinoSettings::P_MEDIA_INETPLAY]);
+#endif
 
 	// init movieplayer submenu
 	CMenuWidget *movieplayer_menu = new CMenuWidget(LOCALE_MAINMENU_MEDIAPLAYER, NEUTRINO_ICON_MULTIMEDIA, width, MN_WIDGET_ID_MEDIA_MOVIEPLAYER);
@@ -189,7 +198,7 @@ int CMediaPlayerMenu::initMenuMedia(CMenuWidget *m, CPersonalizeGui *p)
 	personalize->addItem(movieplayer_menu, fw_fileplay_video, &g_settings.personalize[SNeutrinoSettings::P_MPLAYER_FILEPLAY_VIDEO]);
 
 #if !HAVE_CST_HARDWARE
-	// fileplayback audio
+	// fileplayback audio, the audio files' player without the audio player
 	CMenuForwarder *fw_fileplay_audio = new CMenuForwarder(LOCALE_MOVIEPLAYER_FILEPLAYBACK_AUDIO, true, NULL, &CMoviePlayerGui::getInstance(), "fileplayback_audio", CRCInput::RC_yellow);
 	fw_fileplay_audio->setHint(NEUTRINO_ICON_HINT_FILEPLAY, LOCALE_MENU_HINT_FILEPLAY_AUDIO);
 	personalize->addItem(movieplayer_menu, fw_fileplay_audio, &g_settings.personalize[SNeutrinoSettings::P_MPLAYER_FILEPLAY_AUDIO]);

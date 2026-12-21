@@ -29,8 +29,12 @@
 #ifndef __MEDIAPLAYER__
 #define __MEDIAPLAYER__
 
+#include <config.h>
+
 #include <gui/widget/menue.h>
+#ifdef ENABLE_AUDIOPLAYER
 #include <gui/audioplayer.h>
+#endif
 
 #include <string>
 
@@ -41,8 +45,10 @@ class CMediaPlayerMenu : public CMenuTarget
 	private:
 		int width;
 
+#ifdef ENABLE_AUDIOPLAYER
 		CAudioPlayerGui *audioPlayer;
 		CAudioPlayerGui *inetPlayer;
+#endif
 		CPictureViewerGui *pictureViewer;
 
 	public:
@@ -54,7 +60,9 @@ class CMediaPlayerMenu : public CMenuTarget
 		int initMenuMedia(CMenuWidget *m = NULL, CPersonalizeGui *p = NULL);
 
 		int exec(CMenuTarget *parent, const std::string &actionKey);
+#ifdef ENABLE_AUDIOPLAYER
 		CAudioPlayerGui *getPlayerInstance() { if (audioPlayer != NULL) return audioPlayer; else if (inetPlayer != NULL) return inetPlayer; else return NULL; }
+#endif
 };
 
 #endif

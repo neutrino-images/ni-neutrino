@@ -36,7 +36,9 @@
 #include <driver/pictureviewer/pictureviewer.h>
 #include <gui/widget/menue.h>
 #include <gui/filebrowser.h>
+#ifdef ENABLE_AUDIOPLAYER
 #include <gui/audioplayer.h>
+#endif
 
 #include <string>
 
@@ -131,7 +133,9 @@ class CPictureViewerGui : public CMenuTarget
 		~CPictureViewerGui();
 		int  exec(CMenuTarget* parent, const std::string & actionKey);
 
+#ifdef ENABLE_AUDIOPLAYER
 		CAudioPlayerGui *m_audioPlayer;
+#endif
 };
 
 

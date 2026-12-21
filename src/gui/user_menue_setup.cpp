@@ -104,7 +104,9 @@ static keyvals usermenu_items[] =
 	{ SNeutrinoSettings::ITEM_FILEPLAY_VIDEO,	LOCALE_MOVIEPLAYER_FILEPLAYBACK_VIDEO,	usermenu_show },
 	{ SNeutrinoSettings::ITEM_FILEPLAY_AUDIO,	LOCALE_MOVIEPLAYER_FILEPLAYBACK_AUDIO,	usermenu_show },
 	{ SNeutrinoSettings::ITEM_AUDIOPLAYER,		LOCALE_AUDIOPLAYER_NAME,		usermenu_show },
+#ifdef ENABLE_AUDIOPLAYER
 	{ SNeutrinoSettings::ITEM_INETPLAYER,		LOCALE_INETRADIO_NAME,			usermenu_show },
+#endif
 	{ SNeutrinoSettings::ITEM_TUNER_RESTART,	LOCALE_SERVICEMENU_RESTART_TUNER,	usermenu_show },
 	{ SNeutrinoSettings::ITEM_HDDMENU,		LOCALE_HDD_SETTINGS,			usermenu_show },
 	{ SNeutrinoSettings::ITEM_NETSETTINGS,		LOCALE_MAINSETTINGS_NETWORK,		usermenu_show },

@@ -44,7 +44,9 @@
 #include <gui/widget/settingitem.h>
 #include <gui/widget/stringinput.h>
 
+#ifdef ENABLE_AUDIOPLAYER
 #include <gui/audioplayer_setup.h>
+#endif
 #include <gui/pictureviewer_setup.h>
 #include <gui/webchannels_setup.h>
 #include <gui/xmltv_setup.h>
@@ -106,10 +108,12 @@ int CMediaPlayerSetup::showMediaPlayerSetup()
 
 	int shortcut = 1;
 
+#ifdef ENABLE_AUDIOPLAYER
 	CAudioPlayerSetup asetup;
 	mf = new CMenuForwarder(LOCALE_AUDIOPLAYER_INTERNETRADIO_NAME, true, NULL, &asetup, "", CRCInput::convertDigitToKey(shortcut++));
 	mf->setHint(NEUTRINO_ICON_HINT_APLAY, LOCALE_MENU_HINT_APLAY_SETUP);
 	mediaSetup->addItem(mf);
+#endif
 
 	CPictureViewerSetup psetup;
 	mf = new CMenuForwarder(LOCALE_PICTUREVIEWER_HEAD, true, NULL, &psetup, "", CRCInput::convertDigitToKey(shortcut++));
@@ -132,6 +136,12 @@ int CMediaPlayerSetup::showMediaPlayerSetup()
 	mediaSetup->addItem(GenericMenuSeparator);
 
 	addSetting(mediaSetup, "movieplayer_eof_cnt");
+
+#ifndef ENABLE_AUDIOPLAYER
+	// the folder the movie player's audio file playback starts in
+	mediaSetup->addItem(new CMenuSeparator(CMenuSeparator::LINE | CMenuSeparator::STRING, LOCALE_MAINMENU_AUDIOPLAYER));
+	addSetting(mediaSetup, "network_nfs_audioplayerdir");
+#endif
 
 	int res = mediaSetup->exec(NULL, "");
 	selected = mediaSetup->getSelected();

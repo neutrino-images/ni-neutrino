@@ -105,7 +105,9 @@
 #include "gui/adzap.h"
 #include "gui/audiomute.h"
 #include "gui/audioview.h"
+#ifdef ENABLE_AUDIOPLAYER
 #include "gui/audioplayer.h"
+#endif
 #include "gui/bouquetlist.h"
 #include "gui/cam_menu.h"
 #include "gui/epgview.h"
@@ -7631,12 +7633,19 @@ int CNeutrinoApp::exec(CMenuTarget* parent, const std::string & actionKey)
 #endif
 		return menu_return::RETURN_EXIT_ALL;
 	}
+#ifdef ENABLE_AUDIOPLAYER
 	else if (actionKey=="audioplayer" || actionKey == "inetplayer") {
 		frameBuffer->Clear();
 		CMediaPlayerMenu * media = CMediaPlayerMenu::getInstance();
 		media->exec(NULL, actionKey);
 		return menu_return::RETURN_EXIT_ALL;
 	}
+#else
+	else if (actionKey=="audioplayer") {
+		// without the audio player the movie player plays the audio files
+		return exec(NULL, "fileplayback_audio");
+	}
+#endif
 	else if (actionKey=="restart") {
 		//usage of slots from any classes
 		OnBeforeRestart();

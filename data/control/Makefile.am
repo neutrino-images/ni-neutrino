@@ -1,8 +1,6 @@
 installdir = $(CONTROLDIR)
 
 install_SCRIPTS = \
-	audioplayer.start \
-	audioplayer.end \
 	deepstandby.on \
 	deepstandby.off \
 	inactivity.on \
@@ -18,3 +16,9 @@ install_SCRIPTS = \
 	scan.stop \
 	standby.on \
 	standby.off
+
+if ENABLE_AUDIOPLAYER
+install_SCRIPTS += \
+	audioplayer.start \
+	audioplayer.end
+endif
