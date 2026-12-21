@@ -347,13 +347,13 @@ void CImageInfoNI::paint()
 #ifdef ENABLE_LUA
 	ypos += iheight;
 	paintLine(xpos, font_info, "Lua-API:");
-	paintLine(xpos + offset, font_info, to_string(LUA_API_VERSION_MAJOR) + "." + to_string(LUA_API_VERSION_MINOR));
+	paintLine(xpos + offset, font_info, to_string(LUA_API_VERSION_MAJOR) + "." + to_string(LUA_API_VERSION_MINOR) + " (" + LuaInterpreterVersion() + ")");
 #endif
 
 #ifdef ENABLE_PYTHON
 	ypos += iheight;
 	paintLine(xpos, font_info, "Python-API:");
-	paintLine(xpos + offset, font_info, to_string(PYTHON_API_VERSION_MAJOR) + "." + to_string(PYTHON_API_VERSION_MINOR));
+	paintLine(xpos + offset, font_info, to_string(PYTHON_API_VERSION_MAJOR) + "." + to_string(PYTHON_API_VERSION_MINOR) + " (" + PythonInterpreterVersion() + ")");
 #endif
 
 	/* The version of the core API, out of the same header that fills in
