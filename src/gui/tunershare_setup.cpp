@@ -60,6 +60,12 @@ static std::string tunerLetter(int n)
 	return std::string(1, (char)('A' + n));
 }
 
+/* "hd60 (evo)": the name and, when known, the software the box runs */
+static std::string boxLabel(const std::string &name, const std::string &system)
+{
+	return system.empty() ? name : name + " (" + system + ")";
+}
+
 static std::string formatted(neutrino_locale_t l, const std::string &a)
 {
 	char buf[512];
@@ -206,12 +212,17 @@ int CTunerShareSetup::showMenu()
 	std::vector<CTunerShare::Box> boxes = ts->getBoxes();
 	std::vector<std::string> keys;
 	keys.reserve(boxes.size() + 16);
+	std::vector<std::string> labels;
+	labels.reserve(boxes.size() + 16);
 	for (size_t i = 0; i < boxes.size(); i++) {
 		const CTunerShare::Box &b = boxes[i];
-		neutrino_locale_t state = !b.online ? LOCALE_TUNERSHARE_OFFLINE : !b.paired ? LOCALE_TUNERSHARE_NOT_PAIRED :
+		neutrino_locale_t state = !b.online ? LOCALE_TUNERSHARE_OFFLINE :
+					  !b.compatible ? LOCALE_TUNERSHARE_INCOMPATIBLE :
+					  !b.paired ? LOCALE_TUNERSHARE_NOT_PAIRED :
 					  !b.share ? LOCALE_TUNERSHARE_NO_SHARE : LOCALE_TUNERSHARE_PAIRED;
 		keys.push_back("box:" + b.id);
-		mf = new CMenuForwarder(b.name.empty() ? b.id : b.name, true, g_Locale->getText(state), this, keys.back().c_str());
+		labels.push_back(boxLabel(b.name.empty() ? b.id : b.name, b.system));
+		mf = new CMenuForwarder(labels.back(), true, g_Locale->getText(state), this, keys.back().c_str());
 		mf->setHint("", LOCALE_MENU_HINT_TUNERSHARE_BOX);
 		menu.addItem(mf);
 	}
@@ -234,7 +245,7 @@ int CTunerShareSetup::showMenu()
 		for (size_t i = 0; i < clients.size(); i++) {
 			keys.push_back("client:" + clients[i].id);
 			std::string opt = clients[i].using_now ? std::string(g_Locale->getText(LOCALE_TUNERSHARE_ACTIVE)) : clients[i].address;
-			mf = new CMenuForwarder(clients[i].name, true, opt.c_str(), this, keys.back().c_str());
+			mf = new CMenuForwarder(boxLabel(clients[i].name, clients[i].system), true, opt.c_str(), this, keys.back().c_str());
 			mf->setHint("", LOCALE_MENU_HINT_TUNERSHARE_CLIENT);
 			menu.addItem(mf);
 		}
@@ -257,12 +268,20 @@ int CTunerShareSetup::showBox(const std::string &id)
 	if (!found)
 		return menu_return::RETURN_REPAINT;
 
-	CMenuWidget menu(b.name.empty() ? b.id : b.name, NEUTRINO_ICON_SETTINGS, 50);
+	CMenuWidget menu(boxLabel(b.name.empty() ? b.id : b.name, b.system), NEUTRINO_ICON_SETTINGS, 50);
 	menu.addIntroItems();
 	if (!b.model.empty())
 		menu.addItem(new CMenuForwarder(b.model, false, b.address.c_str()));
 	if (!b.version.empty())
 		menu.addItem(new CMenuForwarder(b.version, false));
+	bool compatible = b.compatible;
+	std::string update;
+	if (!compatible) {
+		/* the one whose best version the other no longer speaks */
+		update = b.update_self ? std::string(g_Locale->getText(LOCALE_TUNERSHARE_UPDATE_SELF)) :
+			 formatted(LOCALE_TUNERSHARE_UPDATE_OTHER, b.name.empty() ? b.id : b.name);
+		menu.addItem(new CMenuForwarder(LOCALE_TUNERSHARE_INCOMPATIBLE, false, update.c_str()));
+	}
 	for (size_t i = 0; i < b.tuners.size(); i++)
 		menu.addItem(new CMenuForwarder("Tuner " + tunerLetter(b.tuners[i].number) +
 					(b.tuners[i].name.empty() ? std::string() : ": " + b.tuners[i].name), false, describe(b.tuners[i]).c_str()));
@@ -272,7 +291,7 @@ int CTunerShareSetup::showBox(const std::string &id)
 	int box_use = b.use;
 	CMenuForwarder *mf;
 	if (!b.paired) {
-		mf = new CMenuForwarder(LOCALE_TUNERSHARE_PAIR, b.online && b.share, NULL, this, pair_key.c_str(), CRCInput::RC_red);
+		mf = new CMenuForwarder(LOCALE_TUNERSHARE_PAIR, b.online && b.share && compatible, NULL, this, pair_key.c_str(), CRCInput::RC_red);
 		mf->setHint("", LOCALE_MENU_HINT_TUNERSHARE_PAIR);
 		menu.addItem(mf);
 	} else {
@@ -280,7 +299,7 @@ int CTunerShareSetup::showBox(const std::string &id)
 								OPTIONS_OFF0_ON1_OPTION_COUNT, true, NULL, CRCInput::RC_green);
 		mc->setHint("", LOCALE_MENU_HINT_TUNERSHARE_USE_BOX);
 		menu.addItem(mc);
-		mf = new CMenuForwarder(LOCALE_TUNERSHARE_PAIR, b.online && b.share, NULL, this, pair_key.c_str(), CRCInput::RC_yellow);
+		mf = new CMenuForwarder(LOCALE_TUNERSHARE_PAIR, b.online && b.share && compatible, NULL, this, pair_key.c_str(), CRCInput::RC_yellow);
 		mf->setHint("", LOCALE_MENU_HINT_TUNERSHARE_PAIR);
 		menu.addItem(mf);
 		mf = new CMenuForwarder(LOCALE_TUNERSHARE_UNPAIR, true, NULL, this, unpair_key.c_str(), CRCInput::RC_red);

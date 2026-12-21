@@ -3113,6 +3113,7 @@ tunershare.busy belegt
 tunershare.clients Boxen, die diese Box nutzen
 tunershare.free frei
 tunershare.head Tuner-Sharing
+tunershare.incompatible inkompatibel
 tunershare.lost Tuner-Sharing: %s hat seinen Tuner zurückgenommen
 tunershare.name Name im Netzwerk
 tunershare.no_share gibt keine Tuner frei
@@ -3137,6 +3138,8 @@ tunershare.share Tuner freigeben
 tunershare.unpair Entkoppeln
 tunershare.use Tuner anderer Boxen nutzen
 tunershare.use_box Tuner dieser Box nutzen
+tunershare.update_other %s braucht ein Update
+tunershare.update_self diese Box braucht ein Update
 tunershare.via über %s
 unicable.clash_freq Tuner %d nutzt am selben Kabel bereits die Frequenz %d MHz.\nJeder Tuner braucht ein eigenes Userband, sonst stören sich die beiden.
 unicable.clash_scr Tuner %d nutzt am selben Kabel bereits SCR %d.\nJeder Tuner braucht ein eigenes Userband, sonst stören sich die beiden.

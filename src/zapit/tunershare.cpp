@@ -65,6 +65,7 @@
 
 #include <linux/dvb/frontend.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <fstream>
@@ -85,6 +86,11 @@ namespace
 const int HEARTBEAT_PORT = 8095;
 const int STREAM_PORT = 8096;
 const int HEARTBEAT_SECONDS = 5;
+/* the versions of the wire format this box speaks: v is raised only for a
+   change older boxes cannot follow, vmin when the code for an old version
+   goes; additions (optional fields, features, commands) raise neither */
+const int PROTOCOL = CTunerShare::PROTOCOL;
+const int PROTOCOL_MIN = CTunerShare::PROTOCOL_MIN;
 const int GONE_SECONDS = 3 * HEARTBEAT_SECONDS;
 /* a lease nobody took up with STREAM */
 const int LEASE_CLAIM_SECONDS = 10;
@@ -674,12 +680,21 @@ class VTuner
 /* ------------------------------------------------------------- records */
 
 struct Peer {
-	std::string id, name, model, version, address;
+	std::string id, name, model, version, system, address;
 	int api, stream;
 	bool share;
 	Json::Value tuners;
+	int v, vmin;       /* the versions it speaks */
+	/* its abilities beyond the base; one is used only when both boxes list
+	   it (this one lists none yet) */
+	std::set<std::string> features;
 	Clock::time_point seen;
-	Peer() : api(8090), stream(STREAM_PORT), share(false) {}
+	Peer() : api(8090), stream(STREAM_PORT), v(PROTOCOL), vmin(PROTOCOL), share(false) {}
+	/* the version both speak: the lower best one, if neither dropped it */
+	int common() const { return std::min(v, PROTOCOL); }
+	bool compatible() const { return common() >= std::max(vmin, PROTOCOL_MIN); }
+	/* of two that are not compatible, this box is the older one */
+	bool selfOlder() const { return PROTOCOL < vmin; }
 	bool online() const { return !id.empty() && secondsSince(seen) < GONE_SECONDS; }
 };
 
@@ -859,7 +874,9 @@ struct TunerShareImpl {
 	{
 		Json::Value j;
 		j["evo"] = "tunershare"; /* the protocol's name */
-		j["v"] = 1;
+		j["v"] = PROTOCOL;
+		j["vmin"] = PROTOCOL_MIN;
+		j["features"] = Json::Value(Json::arrayValue);
 		Json::Value tuners(Json::arrayValue);
 		CFEManager *fem = CFEManager::getInstance();
 		fem->Lock();
@@ -871,6 +888,7 @@ struct TunerShareImpl {
 			j["version"] = std::string("neutrino ") + PACKAGE_VERSION;
 			j["api"] = STREAM_PORT; /* the stream port answers the lease too */
 			j["stream"] = STREAM_PORT;
+			j["system"] = "neutrino";
 			j["share"] = shareOn();
 			if (shareOn()) {
 				for (int i = 0; i < fem->getFrontendCount(); i++) {
@@ -915,8 +933,8 @@ struct TunerShareImpl {
 		if (!privateIPv4(from))
 			return;
 		Json::Value j;
-		if (!parseJson(msg, j) || !j.isObject() || j.get("evo", "").asString() != "tunershare" ||
-		    j.get("v", 0).asInt() != 1)
+		if (!parseJson(msg, j) || !j.isObject() || j.get("evo", "").asString() != "tunershare" || !j["v"].isInt() ||
+		    j["v"].asInt() < 1)
 			return;
 		std::string id = j.get("id", "").asString();
 		if (id.empty() || id == self_id || id.size() > 32)
@@ -930,12 +948,28 @@ struct TunerShareImpl {
 		p.version = j.get("version", "").asString().substr(0, 30);
 		p.address = ipText(from);
 		p.api = j.get("api", 8090).asInt();
+		/* the software it runs; boxes without the field: neutrino names
+		   itself in "version", any other is evo */
+		p.system = j["system"].isString() ? j["system"].asString().substr(0, 20) :
+			   p.version.compare(0, 9, "neutrino ") == 0 ? "neutrino" : "evo";
 		p.stream = j.get("stream", STREAM_PORT).asInt();
-		p.share = j.get("share", false).asBool();
-		p.tuners = j["tuners"].isArray() ? j["tuners"] : Json::Value(Json::arrayValue);
+		p.v = j["v"].asInt();
+		p.vmin = j["vmin"].isInt() ? std::min(j["vmin"].asInt(), p.v) : p.v;
+		p.features.clear();
+		if (j["features"].isArray())
+			for (Json::Value::ArrayIndex i = 0; i < j["features"].size() && i < 64; i++)
+				if (j["features"][i].isString())
+					p.features.insert(j["features"][i].asString().substr(0, 40));
+		/* the rest of another protocol's heartbeat may mean something else */
+		p.share = p.compatible() && j.get("share", false).asBool();
+		p.tuners = p.compatible() && j["tuners"].isArray() ? j["tuners"] : Json::Value(Json::arrayValue);
 		p.seen = Clock::now();
 		if (fresh) {
-			INFO("tunershare: box %s (%s, %s) in the network", p.name.c_str(), p.model.c_str(), p.address.c_str());
+			if (p.compatible())
+				INFO("tunershare: box %s (%s, %s) in the network", p.name.c_str(), p.model.c_str(), p.address.c_str());
+			else
+				INFO("tunershare: box %s (%s) speaks protocol %d-%d, this one %d-%d: %s needs an update", p.name.c_str(),
+				     p.address.c_str(), p.vmin, p.v, PROTOCOL_MIN, PROTOCOL, p.selfOlder() ? "this box" : "that box");
 			announce_now = true; /* so it knows this one at once */
 		}
 	}
@@ -1213,6 +1247,12 @@ struct TunerShareImpl {
 		}
 		WireTp tp;
 		if (!tpFromJson(b["tp"], tp)) {
+		int v = b.get("v", 1).isInt() ? b.get("v", 1).asInt() : 0;
+		if (v < PROTOCOL_MIN || v > PROTOCOL) {
+			httpError(fd, 409, "incompatible", selfName() + " speaks protocol " + std::to_string(PROTOCOL_MIN) + "-" +
+				  std::to_string(PROTOCOL));
+			return;
+		}
 			httpError(fd, 400, "bad-tp", "transponder missing");
 			return;
 		}
@@ -1474,7 +1514,8 @@ struct TunerShareImpl {
 		for (std::map<std::string, Peer>::iterator it = peers.begin(); it != peers.end(); ++it) {
 			Peer &p = it->second;
 			const Json::Value &b = static_cast<const Json::Value &>(cfg)["boxes"][p.id];
-			if (!p.online() || !p.share || b.get("token", "").asString().empty() || !b.get("use", true).asBool())
+			if (!p.online() || !p.compatible() || !p.share || b.get("token", "").asString().empty() ||
+			    !b.get("use", true).asBool())
 				continue;
 			for (Json::Value::ArrayIndex i = 0; i < p.tuners.size(); i++) {
 				const Json::Value &t = p.tuners[i];
@@ -1691,6 +1732,7 @@ struct TunerShareImpl {
 		req["name"] = name;
 		req["tuner"] = s->tuner;
 		req["tp"] = tp;
+		req["v"] = peer.common();
 		CHTTPTool http;
 		std::vector<std::string> headers;
 		headers.push_back("Authorization: Bearer " + token);
@@ -2024,10 +2066,13 @@ bool CTunerShare::requestPairing(const std::string &box_id, std::string &error)
 	Peer p;
 	if (!d->peerOf(box_id, p)) {
 		error = "box not reachable";
+		b.compatible = p == d->peers.end() || p->second.compatible();
+		b.update_self = !b.compatible && p->second.selfOlder();
 		return false;
 	}
 	Json::Value j, ans;
 	j["id"] = d->self_id;
+			b.system = p->second.system;
 	j["name"] = getName();
 	return request(p.address, p.stream, "PAIR " + compactJson(j), ans, error);
 }
@@ -2057,6 +2102,10 @@ bool CTunerShare::completePairing(const std::string &box_id, const std::string &
 	b["use"] = true;
 	d->lost.erase(box_id);
 	d->save();
+	if (!p.compatible()) {
+		error = "the box speaks another protocol";
+		return false;
+	}
 	INFO("tunershare: paired with %s", p.name.c_str());
 	return true;
 }
@@ -2117,6 +2166,9 @@ std::vector<CTunerShare::Remote> CTunerShare::getRemotes()
 		Remote r;
 		r.key = it->first;
 		r.box_name = it->second->box_name;
+		std::map<std::string, Peer>::iterator p = d->peers.find(cl.id);
+		if (p != d->peers.end())
+			cl.system = p->second.system;
 		r.frontend = it->second->vt.frontend();
 		r.active = it->second->active;
 		out.push_back(r);

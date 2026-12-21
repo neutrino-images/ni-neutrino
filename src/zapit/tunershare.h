@@ -67,6 +67,10 @@ struct TunerShareImpl;
 class CTunerShare
 {
 	public:
+		/* the versions of the wire format this box speaks ("v" and
+		   "vmin" of the heartbeat) */
+		static const int PROTOCOL = 1;
+		static const int PROTOCOL_MIN = 1;
 		struct Tuner {
 			int number;
 			std::string name;
@@ -76,14 +80,18 @@ class CTunerShare
 		};
 		struct Box {
 			std::string id, name, model, version, address;
+			std::string system; // the software it runs ("neutrino", "evo"), empty when unknown
 			bool online;     // heard within the last 15 s
 			bool share;      // it lends tuners
 			bool paired;     // this box holds its credential
 			bool use;        // its tuners may be used here
+			bool compatible; // the two share a protocol version; if not: listed, not used
+			bool update_self; // not compatible, and this box is the older one
 			std::vector<Tuner> tuners;
 		};
 		struct Client {
 			std::string id, name, address;
+			std::string system; // as in Box, known while it is heard
 			bool using_now;  // holds a tuner of this box at the moment
 		};
 		struct Remote {
