@@ -104,6 +104,7 @@
 
 #include "gui/adzap.h"
 #include "gui/audiomute.h"
+#include "gui/audioview.h"
 #include "gui/audioplayer.h"
 #include "gui/bouquetlist.h"
 #include "gui/cam_menu.h"
@@ -5410,6 +5411,9 @@ int CNeutrinoApp::handleMsg(const neutrino_msg_t _msg, neutrino_msg_data_t data)
 		}
 	}
 	if ((msg == NeutrinoMessages::EVT_TIMER)) {
+		// web radio's spectrum
+		if (CAudioView::getInstance()->handleTimer(data))
+			return messages_return::handled;
 		if(data == scrambled_timer) {
 			scrambled_timer = 0;
 			if(g_settings.scrambled_message && videoDecoder->getBlank() && videoDecoder->getPlayState()) {
