@@ -143,6 +143,7 @@ CInfoViewer::CInfoViewer ()
 	txt_curr_start = txt_curr_event = txt_curr_rest = txt_next_start = txt_next_event = txt_next_in = NULL;
 	timescale = NULL;
 	stay_up = false;
+	movie_up = false;
 	clock = NULL;
 	info_CurrentNext.current_zeit.startzeit = 0;
 	info_CurrentNext.current_zeit.dauer = 0;
@@ -592,6 +593,7 @@ void CInfoViewer::showTitle(CZapitChannel * channel, const bool calledFromNumZap
 	showButtonBar = (!calledFromNumZap || forcePaintButtonBar);
 	bool noTimer  = (calledFromNumZap && forcePaintButtonBar);
 
+	movie_up = false;
 	fileplay = (ChanNum == 0);
 	newfreq = true;
 
@@ -954,7 +956,9 @@ void CInfoViewer::showMovieTitle(const int playState, const t_channel_id &Channe
 	if (!stay_up)
 		loop(show_dot);
 	aspectRatio = 0;
-	fileplay = 0;
+	// a bar that stays up goes on showing the file
+	movie_up = stay_up;
+	fileplay = movie_up;
 	current_channel_id = old_channel_id;
 }
 
@@ -1609,7 +1613,8 @@ int CInfoViewer::handleMsg (const neutrino_msg_t msg, neutrino_msg_data_t data)
 			return messages_return::handled;
 		} else if (data == lcdUpdateTimer) {
 //printf("CInfoViewer::handleMsg: lcdUpdateTimer\n");
-			if (is_visible) {
+			// the movie player keeps its standing bar up to date itself
+			if (is_visible && !movie_up) {
 				if (fileplay || CMoviePlayerGui::getInstance().timeshift)
 					CMoviePlayerGui::getInstance().UpdatePosition();
 				if (fileplay && CMoviePlayerGui::getInstance().IsLive()) {
@@ -2299,6 +2304,11 @@ void CInfoViewer::showInfoFile()
 
 void CInfoViewer::killTitle()
 {
+	if (movie_up)
+	{
+		movie_up = false;
+		fileplay = false;
+	}
 	if (is_visible)
 	{
 		is_visible = false;

@@ -166,6 +166,9 @@ class CInfoViewer : public sigc::trackable
 	   paints the bar and returns at once, without fading or sliding it in;
 	   the bar stays up and the player keeps the keys. */
 	bool     stay_up;
+	/* That bar is up: the live channel's EPG events and the update timer
+	   leave it alone until killTitle() or showTitle(). */
+	bool     movie_up;
 
 	char     aspectRatio;
 	uint32_t sec_timer_id;
