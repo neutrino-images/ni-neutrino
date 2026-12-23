@@ -1038,26 +1038,31 @@ bool CZapit::OpenPip(int pip, int dnum)
 	if (!g_info.hw_caps->can_pip)
 		return false;
 
+	/* PiP n shows on decoder n + 1, whatever demux it reads: one of the
+	   pool can have a number no decoder has */
+	const int decoder = pip + 1;
 	if (dnum == -1)
-		dnum = pip + 1;
+		dnum = decoder;
 
 	if (!pipVideoDecoder[pip])
 	{
-		pipVideoDecoder[pip] = new cVideo(0, NULL, NULL, dnum);
+		pipVideoDecoder[pip] = new cVideo(0, NULL, NULL, decoder);
 		pipVideoDecoder[pip]->ShowPig(0);
 	}
 	if (!pipVideoDemux[pip])
 	{
 		pipVideoDemux[pip] = new cDemux(dnum);
+		pipVideoDemux[pip]->SetDecoder(decoder);
 		pipVideoDemux[pip]->Open(DMX_VIDEO_CHANNEL);
 	}
 	if (!pipAudioDecoder[pip])
 	{
-		pipAudioDecoder[pip] = new cAudio(0, NULL, NULL, dnum);
+		pipAudioDecoder[pip] = new cAudio(0, NULL, NULL, decoder);
 	}
 	if (!pipAudioDemux[pip])
 	{
 		pipAudioDemux[pip] = new cDemux(dnum);
+		pipAudioDemux[pip]->SetDecoder(decoder);
 		pipAudioDemux[pip]->Open(DMX_AUDIO_CHANNEL);
 	}
 	return true;
@@ -3220,22 +3225,25 @@ int CZapit::softcsaRebindDecoderToDvrDemux(int decoder_index, int adapter, int d
 		if (pipAudioDemux[pip])
 			pipAudioDemux[pip]->Stop();
 
-		/* Keep cDemux unit at the PiP's natural index (pip+1) so HAL
-		 * pesFilter routes to decoder slot 1..3. SetSource redirects
+		/* Keep the cDemux unit StartPip gave the PiP (one of the pool
+		 * with DYNAMIC_DEMUX, else pip+1); SetDecoder routes its
+		 * pesFilter to decoder slot 1..3. SetSource redirects
 		 * that unit's physical demux device to the DVR loopback. The
 		 * cDemux pointers stay stable across the source flip.
 		 *
 		 * markSourceInitialized prevents HAL _open from running its
 		 * DMX_SET_SOURCE=FRONT0+devnum on the DVR-bound device. */
-		int pip_unit = pip + 1;
+		int pip_unit = pipVideoDemux[pip] ? pipVideoDemux[pip]->getUnit() : pip + 1;
 		cDemux::markSourceInitialized(dvr_demux_unit);
 		cDemux::SetSource(pip_unit, dvr_demux_unit);
 
 		if (!pipVideoDemux[pip])
 			pipVideoDemux[pip] = new cDemux(pip_unit);
+		pipVideoDemux[pip]->SetDecoder(pip + 1);
 		pipVideoDemux[pip]->Open(DMX_VIDEO_CHANNEL);
 		if (!pipAudioDemux[pip])
 			pipAudioDemux[pip] = new cDemux(pip_unit);
+		pipAudioDemux[pip]->SetDecoder(pip + 1);
 		pipAudioDemux[pip]->Open(DMX_AUDIO_CHANNEL);
 
 		pipVideoDecoder[pip]->SetStreamType((VIDEO_FORMAT)channel->type);
@@ -3355,18 +3363,20 @@ int CZapit::softcsaRebindDecoderToFrontDemux(int decoder_index, bool skip_decode
 		if (pipAudioDemux[pip])
 			pipAudioDemux[pip]->Stop();
 
-		/* dnum = pip + 1 mirrors OpenPip. Restore that unit's
+		/* The unit OpenPip gave the PiP. Restore that unit's
 		 * physical-device mapping to the PiP frontend. cDemux pointers
 		 * stay stable across the source flip. */
-		int dnum = pip + 1;
+		int dnum = pipVideoDemux[pip] ? pipVideoDemux[pip]->getUnit() : pip + 1;
 		int fe_num = (pip_fe[pip] != NULL) ? pip_fe[pip]->getNumber() : 0;
 		cDemux::SetSource(dnum, fe_num);
 
 		if (!pipVideoDemux[pip])
 			pipVideoDemux[pip] = new cDemux(dnum);
+		pipVideoDemux[pip]->SetDecoder(pip + 1);
 		pipVideoDemux[pip]->Open(DMX_VIDEO_CHANNEL);
 		if (!pipAudioDemux[pip])
 			pipAudioDemux[pip] = new cDemux(dnum);
+		pipAudioDemux[pip]->SetDecoder(pip + 1);
 		pipAudioDemux[pip]->Open(DMX_AUDIO_CHANNEL);
 
 		pipVideoDecoder[pip]->SetStreamType((VIDEO_FORMAT)channel->type);
