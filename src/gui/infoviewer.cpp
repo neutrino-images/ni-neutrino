@@ -1137,11 +1137,19 @@ bool CInfoViewer::showLivestreamInfo()
 	bool web_mode = (CNeutrinoApp::getInstance()->getMode() == NeutrinoModes::mode_webtv || CNeutrinoApp::getInstance()->getMode() == NeutrinoModes::mode_webradio);
 	if (web_mode && (info_CurrentNext.current_uniqueKey == 0 && info_CurrentNext.next_uniqueKey == 0))
 	{
+		/* Called for every message the infobar loop reads, web radio's
+		   spectrum timer among them (20 a second): paint only what changed,
+		   as the evo infobar does, or the lines flicker. */
+		std::string old_info1 = _livestreamInfo1;
+		std::string old_info2 = _livestreamInfo2;
+
 		initLiveStreamInfo();
 
-		display_Info(_livestreamInfo1.c_str(), _livestreamInfo2.c_str(), false);
-		infoViewerBB->showBBButtons(true);
-
+		if (_livestreamInfo1 != old_info1 || _livestreamInfo2 != old_info2)
+		{
+			display_Info(_livestreamInfo1.c_str(), _livestreamInfo2.c_str(), false);
+			infoViewerBB->showBBButtons(true);
+		}
 		return true;
 	}
 	return false;
