@@ -882,6 +882,12 @@ struct TunerShareImpl {
 	{
 		if (!lendable(fe) || fe->Locked() || lent.count(fe))
 			return false;
+#if ENABLE_PIP
+		/* a PiP does not lock its tuner */
+		for (int i = 0; i < 3; i++)
+			if (CZapit::getInstance()->GetPipFrontend(i) == fe)
+				return false;
+#endif
 		/* in standby the live tuner is free, the EPG scan of standby too */
 		bool standby = CZapit::getInstance()->isStandby() || CZapit::getInstance()->isStandbyEpgScan();
 		return standby || fe != CFEManager::getInstance()->getLiveFE();
@@ -1464,14 +1470,16 @@ struct TunerShareImpl {
 		setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &snd, sizeof(snd));
 		if (!le->stop && sendAll(fd, std::string("OK\n")))
 			streamLoop(fd, *le, dnum, buf);
-#ifdef DYNAMIC_DEMUX
-		CFEManager::getInstance()->unlockDemux(dnum);
-#endif
 		{
 			std::lock_guard<std::mutex> l(m);
 			le->sock = -1;
 		}
 		endLease(le);
+#ifdef DYNAMIC_DEMUX
+		/* after the lease: it takes the frontend manager's mutex, which
+		   whoever takes the tuner back holds while waiting for its end */
+		CFEManager::getInstance()->unlockDemux(dnum);
+#endif
 	}
 
 	void streamLoop(int fd, Lease &le, int dnum, std::string &buf)
