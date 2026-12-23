@@ -18,7 +18,7 @@
  * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
-/* A playback without video gets what radio mode has: the radio picture
+/* A playback without video gets what radio mode has: a picture
    behind everything and the infobar up all the time; above the infobar the
    spectrum of what is heard, 32 bars mirrored on the floor (after evo's
    Spectrum screen). The movie player owns the keys and calls in here.
@@ -31,10 +31,14 @@
    whatever leaves the OSD transparent - a window closing, the infobar
    taken down - gets it back with the next fill().
 
-   Web radio in radio mode keeps the radio picture on the video plane;
+   Web radio in radio mode has the picture on the video plane, too;
    there the bars stand on the transparent OSD, painted from neutrino's
    main loop on a timer (handleTimer()) while the radio plays in the
    background.
+
+   The picture is audioview.jpg, a stage made for the bars: their floor
+   line lies at 5/9 of its height, where calcArea() puts them. Without the
+   bars the player keeps mp3.jpg and radio mode radiomode.jpg.
 
    The bars are only painted while their area is theirs: each pixel
    transparent, the picture's or what they painted last. A window over it
@@ -45,6 +49,7 @@
 
 #include <stdint.h>
 #include <mutex>
+#include <string>
 #include <vector>
 
 #include <driver/framebuffer.h>
@@ -54,6 +59,10 @@ class CAudioView
 {
 	public:
 		static CAudioView *getInstance();
+
+		/* the picture the bars stand on, for showFrame(); other: the one to
+		   take where the box has no spectrum or the picture is missing */
+		static std::string picture(const char *other);
 
 		/* before a playback starts: the spectrum's tap on, so the analysis
 		   sees the file from its start (the player reads far ahead) */

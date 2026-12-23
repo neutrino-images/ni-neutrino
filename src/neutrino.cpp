@@ -4455,14 +4455,14 @@ void CNeutrinoApp::RealRun()
 					INFO("blank_screen auto off");
 					blank_screen = false;
 					if (mode == NeutrinoModes::mode_radio || mode == NeutrinoModes::mode_webradio)
-						frameBuffer->showFrame("radiomode.jpg");
+						showRadioPicture();
 				}
 				else if (msg <= CRCInput::RC_MaxRC) {
 					INFO("blank_screen manual off");
 					blank_screen = false;
 					videoDecoder->setBlank(blank_screen);
 					if (mode == NeutrinoModes::mode_radio || mode == NeutrinoModes::mode_webradio)
-						frameBuffer->showFrame("radiomode.jpg");
+						showRadioPicture();
 					//eat key - just leave blank screen
 					g_RCInput->clearRCMsg();
 					continue;
@@ -7344,12 +7344,18 @@ void CNeutrinoApp::radioMode(bool rezap)
 
 	if( rezap )
 		channelRezap();
-	frameBuffer->showFrame("radiomode.jpg");
+	showRadioPicture();
 
 	videoDecoder->SetSyncMode((AVSYNC_TYPE)AVSYNC_DISABLED);
 	audioDecoder->SetSyncMode((AVSYNC_TYPE)AVSYNC_DISABLED);
 
 	pointRadiotextAtLiveAudio();
+}
+
+/* radio mode's picture; web radio has the one the spectrum stands on */
+void CNeutrinoApp::showRadioPicture()
+{
+	frameBuffer->showFrame(mode == NeutrinoModes::mode_webradio ? CAudioView::picture("radiomode.jpg") : "radiomode.jpg");
 }
 
 void CNeutrinoApp::channelRezap()
@@ -7618,7 +7624,7 @@ int CNeutrinoApp::exec(CMenuTarget* parent, const std::string & actionKey)
 		// FIXME CMediaPlayerMenu::getInstance()->exec(NULL, actionKey); ??
 		CMoviePlayerGui::getInstance().exec(NULL, actionKey);
 		if (prev_mode == NeutrinoModes::NeutrinoModes::mode_radio || prev_mode == NeutrinoModes::NeutrinoModes::mode_webradio)
-			frameBuffer->showFrame("radiomode.jpg");
+			showRadioPicture();
 #if 0
 		else if (prev_mode == NeutrinoModes::mode_webtv)
 			tvMode(true);

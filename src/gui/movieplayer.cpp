@@ -2885,6 +2885,12 @@ bool CMoviePlayerGui::PlayBackgroundStart(const std::string &file, const std::st
 	 * m_LastMode keeps the mode from before the very first cut. */
 	instance_bg->cutNeutrino();
 
+	/* web radio: the spectrum's picture, before the player takes the video
+	 * decoder over (see PlayFileStart()); going back to radio mode shows
+	 * the radio picture again */
+	if (CNeutrinoApp::getInstance()->getMode() == NeutrinoModes::mode_webradio)
+		CNeutrinoApp::getInstance()->showRadioPicture();
+
 	mutex.lock();
 	webtv_started = true;
 	mutex.unlock();
@@ -3161,7 +3167,7 @@ bool CMoviePlayerGui::PlayFileStart(void)
 	   the picture on the OSD (CAudioView). */
 	bool av_still = false;
 	if (this == instance_mp && timeshift == TSHIFT_MODE_OFF && (is_audio_playing || filefilter_audio.matchFilter(file_name)))
-		av_still = frameBuffer->showFrame("mp3.jpg");
+		av_still = frameBuffer->showFrame(CAudioView::picture("mp3.jpg"));
 	mutex.lock();
 	if (playback) {
 		playback->Open(is_file_player ? PLAYMODE_FILE : PLAYMODE_TS);

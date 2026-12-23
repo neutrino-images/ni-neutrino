@@ -3,6 +3,7 @@ installdir = $(ICONSDIR)
 res0 = 1280x720
 
 install_DATA = \
+	$(res0)/audioview.jpg \
 	$(res0)/blackscreen.jpg \
 	$(res0)/mp3.jpg \
 	$(res0)/radiomode.jpg \

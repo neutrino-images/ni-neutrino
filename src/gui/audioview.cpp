@@ -61,6 +61,15 @@ CAudioView::CAudioView()
 	acc = 0;
 }
 
+std::string CAudioView::picture(const char *other)
+{
+#if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
+	if (!CFrameBuffer::getInstance()->getIconPath("audioview.jpg").empty())
+		return "audioview.jpg";
+#endif
+	return other;
+}
+
 void CAudioView::prepare()
 {
 	CAudioSpectrum::getInstance()->attach();
@@ -125,14 +134,14 @@ bool CAudioView::handleTimer(neutrino_msg_data_t data)
 	return true;
 }
 
-/* the radio picture, scaled to the OSD and opaque */
+/* the picture, scaled to the OSD and opaque */
 bool CAudioView::loadPicture()
 {
 	int sw = frameBuffer->getScreenWidth(true), sh = frameBuffer->getScreenHeight(true);
 	if (!pic.empty() && pic_w == sw && pic_h == sh)
 		return true;
 	pic.clear();
-	std::string name = frameBuffer->getIconPath("mp3.jpg");
+	std::string name = frameBuffer->getIconPath(picture("mp3.jpg"));
 	fb_pixel_t *img = name.empty() ? NULL : g_PicViewer->getImage(name, sw, sh);
 	if (!img)
 		return false;
