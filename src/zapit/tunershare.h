@@ -48,16 +48,19 @@
  * Tuners of other boxes: only when no own tuner can receive a channel or
  * all are busy. The TS goes into a virtual frontend of the STB driver
  * (/dev/misc/vtunerN, the way enigma2 attaches USB tuners); its demuxes
- * tell which PIDs to ask for (MSG_PIDLIST).
+ * tell which PIDs to ask for (MSG_PIDLIST); those a CI module needs besides
+ * (ECM, CAT, EMM) are asked for by setCaPids().
  */
 
 #ifndef __zapit_tunershare_h__
 #define __zapit_tunershare_h__
 
 #include <inttypes.h>
+#include <map>
 #include <string>
 #include <vector>
 
+#include "ca_pids.h"
 #include "frontend_types.h"
 
 class CFrontend;
@@ -146,6 +149,11 @@ class CTunerShare
 		CFrontend *remoteFor(uint64_t transponder_id);
 		/* remote tuners nothing here holds any more: freed on their box */
 		void releaseUnused(CFrontend *livefe);
+		/* what the CI modules descramble now: their CA systems and the ECM
+		   PIDs of the channels by transponder. The whole of it each time;
+		   remote tuners on these transponders are asked for them as well */
+		typedef std::map<uint64_t, ca_pids::Pids> CaPids;
+		void setCaPids(const ca_pids::CaIds &caids, const CaPids &ecm);
 		/* the heartbeat says at once what changed (zap, lock) */
 		void changed();
 

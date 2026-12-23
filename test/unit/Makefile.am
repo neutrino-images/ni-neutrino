@@ -174,6 +174,7 @@ coreapi_tests_SOURCES = \
 	zapit/test_zapitclient_bouquetwrite.cpp \
 	zapit/test_zapitclient_await.cpp \
 	zapit/test_livetp.cpp \
+	zapit/test_ca_pids.cpp \
 	system/test_atomicfile.cpp \
 	system/test_heldmessages.cpp \
 	system/test_name_ending.cpp \
@@ -397,6 +398,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/zapit/channel.o \
 	$(top_builddir)/src/zapit/fbc.o \
 	$(top_builddir)/src/zapit/livetp.o \
+	$(top_builddir)/src/zapit/ca_pids.o \
 	$(top_builddir)/src/zapit/client/libzapitclient.a \
 	$(top_builddir)/src/driver/rcinput.o \
 	$(top_builddir)/src/driver/abstime.o \

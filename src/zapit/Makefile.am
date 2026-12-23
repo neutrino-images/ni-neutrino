@@ -21,6 +21,7 @@ noinst_LIBRARIES = libzapit.a
 
 libzapit_a_SOURCES = \
 	bouquets.cpp \
+	ca_pids.cpp \
 	capmt.cpp \
 	channel.cpp \
 	fbc.cpp \

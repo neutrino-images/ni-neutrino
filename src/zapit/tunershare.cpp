@@ -544,6 +544,28 @@ bool haveVTunerDevices()
 	return access(vtunerPath(0).c_str(), F_OK) == 0;
 }
 
+/* The vtuner off the CI modules (/proc/stb/tsmux, set by libstb-hal), while
+   it is there: the hd51 driver keeps a module's input on a vtuner that was
+   closed, and the next write to that tuner's input is a kernel oops. */
+void leaveCi(int frontend, int index)
+{
+	const std::string mux = "/proc/stb/tsmux/";
+	auto read = [](const std::string &path) {
+		std::string s;
+		std::ifstream in(path);
+		in >> s;
+		return s;
+	};
+	std::string input = mux + "input" + std::to_string(frontend);
+	if (read(input).compare(0, 2, "CI") == 0)
+		std::ofstream(input) << (char)('A' + frontend);
+	for (int i = 0; i < 4; i++) {
+		std::string ci = mux + "ci" + std::to_string(i) + "_input";
+		if (read(ci) == "VTUNER" + std::to_string(index))
+			std::ofstream(ci) << 'A';
+	}
+}
+
 class VTuner
 {
 	public:
@@ -620,6 +642,7 @@ class VTuner
 				closeIt();
 				return false;
 			}
+			leaveCi(frontend_, index_); /* left by a program that was killed */
 			/* the HAL reads a frontend's TS off the demux device of its number
 			   (and, without DYNAMIC_DEMUX, records off unit number + 1): a
 			   frontend past them gets no data; later vtuners lie further out */
@@ -638,8 +661,11 @@ class VTuner
 
 		void closeIt()
 		{
-			if (fd_ >= 0)
+			if (fd_ >= 0) {
+				if (frontend_ >= 0)
+					leaveCi(frontend_, index_);
 				::close(fd_);
+			}
 			fd_ = index_ = frontend_ = -1;
 			type_.clear();
 		}
@@ -787,7 +813,13 @@ struct TunerShareImpl {
 	std::atomic<int> connections;
 	bool started;
 
-	TunerShareImpl() : udp_fd(-1), listen_fd(-1), quit(false), announce_now(false), connections(0), started(false), live_retry(false)
+	/* setCaPids(); ca_changes counts what it changed */
+	std::mutex ca_m;
+	ca_pids::CaIds ca_caids;
+	CTunerShare::CaPids ca_ecm;
+	std::atomic<unsigned> ca_changes;
+
+	TunerShareImpl() : udp_fd(-1), listen_fd(-1), quit(false), announce_now(false), connections(0), started(false), ca_changes(0), live_retry(false)
 	{
 		for (int i = 0; i < MAX_VTUNERS; i++)
 			pool[i] = NULL;
@@ -1852,7 +1884,12 @@ struct TunerShareImpl {
 			std::lock_guard<std::mutex> l(s->pids_m);
 			pids = s->pids;
 		}
-		bool ok = sendPids(*s, pids);
+		/* for a CI module on top of what the demuxes filter */
+		unsigned ca_seen = ca_changes;
+		ca_pids::CaIds caids;
+		ca_pids::Pids ecm = ecmPids(*s, caids);
+		ca_pids::CatReader cat(caids);
+		bool ok = sendPids(*s, pids, ecm, cat.pids());
 		std::vector<uint8_t> buf(pending.begin(), pending.end());
 		std::vector<uint8_t> rx(128 * 1024);
 		while (ok && !s->stop) {
@@ -1862,13 +1899,28 @@ struct TunerShareImpl {
 				continue;
 			if (r < 0)
 				break;
+			if (ca_seen != ca_changes) {
+				ca_seen = ca_changes;
+				ca_pids::CaIds ids;
+				ca_pids::Pids e = ecmPids(*s, ids);
+				bool other = ids != caids;
+				if (other) {
+					caids = ids;
+					cat = ca_pids::CatReader(caids);
+				}
+				if (other || e != ecm) {
+					ecm = e;
+					if (!sendPids(*s, pids, ecm, cat.pids()))
+						break;
+				}
+			}
 			if (p[0].revents & POLLPRI) {
 				if (s->vt.message(pids)) {
 					{
 						std::lock_guard<std::mutex> l(s->pids_m);
 						s->pids = pids;
 					}
-					if (!sendPids(*s, pids))
+					if (!sendPids(*s, pids, ecm, cat.pids()))
 						break;
 				}
 			}
@@ -1883,6 +1935,9 @@ struct TunerShareImpl {
 					start++;
 				size_t whole = (buf.size() - start) / 188 * 188;
 				if (whole && !s->vt.write(buf.data() + start, whole))
+					break;
+				if (whole && !ecm.empty() && cat.feed(buf.data() + start, whole) &&
+				    !sendPids(*s, pids, ecm, cat.pids()))
 					break;
 				buf.erase(buf.begin(), buf.begin() + start + whole);
 			}
@@ -1938,11 +1993,37 @@ struct TunerShareImpl {
 		}).detach();
 	}
 
-	bool sendPids(Session &s, const std::vector<uint16_t> &pids)
+	/* the ECM PIDs a CI module needs of this tuner's transponder, and the
+	   CA systems of the modules (none without such PIDs) */
+	ca_pids::Pids ecmPids(Session &s, ca_pids::CaIds &caids)
 	{
+		ca_pids::Pids out;
+		std::lock_guard<std::mutex> l(ca_m);
+		for (CTunerShare::CaPids::iterator it = ca_ecm.begin(); it != ca_ecm.end(); ++it)
+			if (s.fe->sameTsidOnid(it->first))
+				out.insert(it->second.begin(), it->second.end());
+		if (out.empty())
+			caids.clear();
+		else
+			caids = ca_caids;
+		return out;
+	}
+
+	bool sendPids(Session &s, const std::vector<uint16_t> &pids, const ca_pids::Pids &ecm, const ca_pids::Pids &emm)
+	{
+		std::vector<uint16_t> all(pids);
+		/* nothing filtered, nothing watched: the module needs nothing */
+		if (!pids.empty() && !ecm.empty()) {
+			ca_pids::Pids more(ecm);
+			more.insert(ca_pids::CAT_PID);
+			more.insert(emm.begin(), emm.end());
+			for (ca_pids::Pids::iterator it = more.begin(); it != more.end(); ++it)
+				if (std::find(pids.begin(), pids.end(), *it) == pids.end())
+					all.push_back(*it);
+		}
 		std::string line = "PIDS";
-		for (size_t i = 0; i < pids.size(); i++)
-			line += " " + std::to_string(pids[i]);
+		for (size_t i = 0; i < all.size(); i++)
+			line += " " + std::to_string(all[i]);
 		return sendAll(s.sock, line + "\n");
 	}
 
@@ -2337,6 +2418,16 @@ void CTunerShare::releaseUnused(CFrontend *livefe)
 	if (!d->started)
 		return;
 	d->releaseUnused(livefe, false);
+}
+
+void CTunerShare::setCaPids(const ca_pids::CaIds &caids, const CaPids &ecm)
+{
+	std::lock_guard<std::mutex> l(d->ca_m);
+	if (caids == d->ca_caids && ecm == d->ca_ecm)
+		return;
+	d->ca_caids = caids;
+	d->ca_ecm = ecm;
+	d->ca_changes++;
 }
 
 void CTunerShare::changed()

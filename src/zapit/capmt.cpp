@@ -842,6 +842,11 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 		}
 #endif
 
+		/* what the modules need of a tuner of another box, which sends
+		   only the PIDs it is asked for */
+		ca_pids::CaIds ci_caids(caids.begin(), caids.end());
+		CTunerShare::CaPids ci_ecm;
+
 		for (it = channel_map.begin(); it != channel_map.end(); /*++it*/)
 		{
 			cam = it->second;
@@ -868,6 +873,9 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 			} else if(channel->scrambled) {
 				useCI = true;
 				INFO("CI: use CI for [%s]", channel->getName().c_str());
+				ca_pids::Pids ecm = ca_pids::ecmPids(buffer, buffer ? len : 0, ci_caids);
+				if (!ecm.empty())
+					ci_ecm[channel->getTransponderId()].insert(ecm.begin(), ecm.end());
 #if HAVE_CST_HARDWARE
 				cam->sendCaPmt(channel->getChannelID(), buffer, len, CA_SLOT_TYPE_CI);
 #endif
@@ -893,6 +901,8 @@ bool CCamManager::SetMode(t_channel_id channel_id, enum runmode mode, bool start
 			}
 #endif
 		}
+
+		CTunerShare::getInstance()->setCaPids(ci_caids, ci_ecm);
 
 	return true;
 }
