@@ -674,6 +674,23 @@ class VTuner
 
 		bool write(const uint8_t *data, size_t len)
 		{
+			/* The HiSilicon driver (hd60) holds back the first packets
+			   until about eight are there: with only the PAT asked for
+			   that takes longer than its reader waits. Null packets fill
+			   a small write up. */
+			const size_t MIN_WRITE = 16 * 188;
+			std::vector<uint8_t> filled;
+			if (len < MIN_WRITE) {
+				filled.assign(data, data + len);
+				while (filled.size() < MIN_WRITE) {
+					size_t at = filled.size();
+					filled.resize(at + 188, 0xff);
+					const uint8_t null[4] = { 0x47, 0x1f, 0xff, 0x10 };
+					memcpy(&filled[at], null, sizeof(null));
+				}
+				data = &filled[0];
+				len = filled.size();
+			}
 			while (len > 0) {
 				ssize_t n = ::write(fd_, data, len);
 				if (n < 0 && errno == EINTR)
