@@ -1327,10 +1327,9 @@ CFrontend * CFEManager::allocateFE(CZapitChannel * channel, bool forrecord, bool
 		}
 		if (frontend) {
 			INFO("dyn demux: %d (fe %d)", dnum, frontend->getNumber());
+			/* the PiP demux is StartPip()'s: a PiP may show the
+			   channel off another tuner meanwhile */
 			channel->setRecordDemux(dnum);
-#ifdef ENABLE_PIP
-			channel->setPipDemux(dnum);
-#endif
 			channel->setStreamDemux(dnum);
 			if (dnum)
 				cDemux::SetSource(dnum, frontend->fenumber);

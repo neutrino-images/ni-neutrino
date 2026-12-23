@@ -521,7 +521,7 @@ CFrontend * CStreamManager::FindFrontend(CZapitChannel * channel)
 #if ENABLE_PIP
 			/* FIXME until proper demux management */
 			t_channel_id pip_channel_id = CZapit::getInstance()->GetPipChannelID();
-			if ((pip_channel_id == chid) && (channel->getStreamDemux() == channel->getPipDemux()))
+			if ((pip_channel_id == chid) && channel->pipDemuxTaken(channel->getStreamDemux()))
 				zapit.stopPip();
 #endif
 		} else {

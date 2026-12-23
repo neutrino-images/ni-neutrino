@@ -2499,7 +2499,7 @@ bool CRecordManager::CutBackNeutrino(const t_channel_id channel_id, CFrontend * 
 #if ENABLE_PIP
 		/* FIXME until proper demux management */
 		t_channel_id pip_channel_id = CZapit::getInstance()->GetPipChannelID();
-		if ((pip_channel_id == channel_id) && (channel->getRecordDemux() == channel->getPipDemux()))
+		if ((pip_channel_id == channel_id) && channel->pipDemuxTaken(channel->getRecordDemux()))
 			g_Zapit->stopPip();
 #endif
 

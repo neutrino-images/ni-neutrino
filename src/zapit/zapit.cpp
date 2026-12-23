@@ -1188,6 +1188,9 @@ bool CZapit::StartPip(const t_channel_id channel_id, int pip)
 	}
 	pip_dmx[pip] = pdnum;
 	cDemux::SetSource(pdnum, frontend->getNumber());
+	/* only for reading PAT and PMT: a recording of the channel may run off
+	   another tuner, and keeps its own */
+	int recdemux = newchannel->getRecordDemux();
 	newchannel->setRecordDemux(pdnum);
 	newchannel->setPipDemux(pdnum);
 #endif
@@ -1195,7 +1198,11 @@ bool CZapit::StartPip(const t_channel_id channel_id, int pip)
 	if (!need_lock && !SAME_TRANSPONDER(newchannel->getChannelID(), live_channel_id))
 		live_channel_id = newchannel->getChannelID();
 
-	if(!TuneChannel(frontend, newchannel, transponder_change) || !ParsePatPmt(newchannel)) {
+	bool parsed = TuneChannel(frontend, newchannel, transponder_change) && ParsePatPmt(newchannel);
+#if defined(DYNAMIC_DEMUX) && !HAVE_CST_HARDWARE
+	newchannel->setRecordDemux(recdemux);
+#endif
+	if (!parsed) {
 #if defined(DYNAMIC_DEMUX) && !HAVE_CST_HARDWARE
 		CFEManager::getInstance()->unlockDemux(pip_dmx[pip]);
 		pip_dmx[pip] = 0;

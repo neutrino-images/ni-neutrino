@@ -8297,11 +8297,11 @@ bool CNeutrinoApp::StartPip(const t_channel_id channel_id, int pip)
 	if (!channel)
 		return ret;
 
-	if (channel->getRecordDemux() == channel->getPipDemux())
+	if (channel->pipDemuxTaken(channel->getRecordDemux()))
 		CStreamManager::getInstance()->StopStream(channel_id);
 
 	int recmode = CRecordManager::getInstance()->GetRecordMode(channel_id);
-	if ((recmode == CRecordManager::RECMODE_OFF) || (channel->getRecordDemux() != channel->getPipDemux()))
+	if ((recmode == CRecordManager::RECMODE_OFF) || !channel->pipDemuxTaken(channel->getRecordDemux()))
 	{
 		if (!g_Zapit->zapTo_pip(channel_id, pip))
 		{

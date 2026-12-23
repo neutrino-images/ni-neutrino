@@ -20,6 +20,10 @@
  *
  */
 
+#ifdef HAVE_CONFIG_H
+#include <config.h>
+#endif
+
 #include <cstdio>
 
 #include <global.h>
@@ -150,6 +154,18 @@ CZapitChannel::~CZapitChannel(void)
 	camap.clear();
 	capids.clear();
 }
+
+#ifdef ENABLE_PIP
+bool CZapitChannel::pipDemuxTaken(int num) const
+{
+#ifdef DYNAMIC_DEMUX
+	(void) num;
+	return false;
+#else
+	return num == pip_demux;
+#endif
+}
+#endif
 
 CZapitAudioChannel *CZapitChannel::getAudioChannel(unsigned char index)
 {

@@ -342,6 +342,10 @@ class CZapitChannel : public CZapitChannelProvider
 #ifdef ENABLE_PIP
 		void setPipDemux(uint8_t num) { pip_demux = num; };
 		int  getPipDemux() { return pip_demux; };
+		/* a recording or stream reading demux num keeps the PiP of the
+		   channel from running beside it: not with DYNAMIC_DEMUX, where
+		   users of one transponder share the demux */
+		bool pipDemuxTaken(int num) const;
 #endif
 
 		void setStreamDemux(uint8_t num) { stream_demux = num; };
