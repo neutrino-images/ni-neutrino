@@ -2432,6 +2432,11 @@ bool CRecordManager::CutBackNeutrino(const t_channel_id channel_id, CFrontend * 
 		g_Zapit->getMode();
 	}
 
+	/* A zap still tuning leaves the live tuner untuned: it would not count as
+	   on the transponder, and live TV would be zapped to the recorded channel.
+	   The answer comes once zapit is through with it. */
+	g_Zapit->getMode();
+
 	t_channel_id live_channel_id = CZapit::getInstance()->GetCurrentChannelID();
 
 	bool mode_changed = false;
