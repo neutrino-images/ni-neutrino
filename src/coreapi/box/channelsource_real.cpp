@@ -336,8 +336,8 @@ class RealChannelSource : public ChannelSource
 
 		Status canZap(ChannelId id, bool &out) const
 		{
-			// The rule looks the channel up, and a reload may be freeing it.
-			CServiceManager::ChannelGuard guard;
+			/* Not under the channel lock: the rule takes it itself for the
+			   lookup, and the lock is not recursive. */
 			out = applicationCanZap(id);
 			return Status::Ok;
 		}
