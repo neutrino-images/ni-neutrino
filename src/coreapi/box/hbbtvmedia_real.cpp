@@ -93,6 +93,9 @@ class RealHbbtvMedia : public HbbtvMedia
 			{
 				playback->SetSpeed(1);
 				state = "playing";
+				if (paused_seek >= 0)
+					playback->SetPosition(paused_seek, true);
+				paused_seek = -1;
 			}
 		}
 
@@ -102,8 +105,12 @@ class RealHbbtvMedia : public HbbtvMedia
 			finishStart();
 			if (!playback)
 				return;
-			if (state == "playing" || state == "paused")
+			if (state == "playing")
 				playback->SetPosition(position_ms, true);
+			else if (state == "paused")
+				/* the player refuses to seek in pause, and applications
+				   pause, seek and play: done when it goes on */
+				paused_seek = position_ms;
 			else if (state == "starting")
 				start_position = position_ms;
 		}
@@ -146,6 +153,8 @@ class RealHbbtvMedia : public HbbtvMedia
 			{
 				if (!playback->GetPosition(out.position_ms, out.duration_ms) || !playback->IsPlaying())
 					state = "ended";
+				else if (paused_seek >= 0)
+					out.position_ms = paused_seek;
 			}
 			out.state = state;
 			return out;
@@ -202,6 +211,7 @@ class RealHbbtvMedia : public HbbtvMedia
 				live_window = false;
 			}
 			state = "idle";
+			paused_seek = -1;
 		}
 
 		std::mutex mutex;
@@ -209,6 +219,7 @@ class RealHbbtvMedia : public HbbtvMedia
 		std::thread start_thread;
 		std::atomic<int> start_result { 0 };
 		int start_position = 0;
+		int paused_seek = -1; /* asked for in pause, -1: none */
 		std::string state = "idle";
 		bool live_locked = false;
 		bool live_window = false;
