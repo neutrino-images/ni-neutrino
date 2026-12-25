@@ -2514,7 +2514,7 @@ opkg.separator.packages.available.plugins (((T))) verfügbare Plugins
 opkg.separator.packages.installed (((T))) installiert
 opkg.separator.packages.installed.plugins (((T))) installierte Plugins
 opkg.separator.upgrades.available (((T))) Aktualisierungen
-opkg.success.install installatie succesvol!\n herstart van Neutrino mogelijk vereist. Nu opnieuw opstarten?
+opkg.success.install Herstart van Neutrino mogelijk vereist. Nu opnieuw opstarten?
 opkg.title Pakket management
 opkg.title.expert.mode (((T))) Paketverwaltung - Experten-Modus
 opkg.update.check (((T))) Prüfe auf Aktualisierungen...
