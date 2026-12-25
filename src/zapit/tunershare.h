@@ -118,7 +118,10 @@ class CTunerShare
 		void setName(const std::string &name);
 		bool getOffered(int fe_number);
 		void setOffered(int fe_number, bool on);
-		/* does the driver have virtual tuners at all */
+		/* a box that lends its tuners but never uses others' (Coolstream,
+		   MIPS): no virtual tuners there, or none known to work */
+		static bool lendOnly();
+		/* are there virtual tuners for the tuners of others */
 		bool haveVTuners();
 
 		/* other boxes */

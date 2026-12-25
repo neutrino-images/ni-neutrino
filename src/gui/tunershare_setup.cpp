@@ -192,11 +192,14 @@ int CTunerShareSetup::showMenu()
 		menu.addItem(mc);
 	}
 
-	bool vt = ts->haveVTuners();
-	mc = new CMenuOptionChooser(LOCALE_TUNERSHARE_USE, &use, OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, vt,
-				    this, CRCInput::RC_green);
-	mc->setHint("", vt ? LOCALE_MENU_HINT_TUNERSHARE_USE : LOCALE_TUNERSHARE_NO_VTUNER);
-	menu.addItem(mc);
+	const bool lend_only = CTunerShare::lendOnly();
+	if (!lend_only) {
+		bool vt = ts->haveVTuners();
+		mc = new CMenuOptionChooser(LOCALE_TUNERSHARE_USE, &use, OPTIONS_OFF0_ON1_OPTIONS, OPTIONS_OFF0_ON1_OPTION_COUNT, vt,
+					    this, CRCInput::RC_green);
+		mc->setHint("", vt ? LOCALE_MENU_HINT_TUNERSHARE_USE : LOCALE_TUNERSHARE_NO_VTUNER);
+		menu.addItem(mc);
+	}
 
 	CKeyboardInput name_input(LOCALE_TUNERSHARE_NAME, &name, 40, this);
 	CMenuForwarder *mf = new CMenuForwarder(LOCALE_TUNERSHARE_NAME, true, name, &name_input, NULL, CRCInput::RC_yellow);
@@ -207,9 +210,12 @@ int CTunerShareSetup::showMenu()
 	mf->setHint("", LOCALE_MENU_HINT_TUNERSHARE_REFRESH);
 	menu.addItem(mf);
 
-	/* other boxes */
-	menu.addItem(new CMenuSeparator(CMenuSeparator::LINE | CMenuSeparator::STRING, LOCALE_TUNERSHARE_BOXES));
-	std::vector<CTunerShare::Box> boxes = ts->getBoxes();
+	/* other boxes: listed to pair with them and use their tuners */
+	std::vector<CTunerShare::Box> boxes;
+	if (!lend_only) {
+		menu.addItem(new CMenuSeparator(CMenuSeparator::LINE | CMenuSeparator::STRING, LOCALE_TUNERSHARE_BOXES));
+		boxes = ts->getBoxes();
+	}
 	std::vector<std::string> keys;
 	keys.reserve(boxes.size() + 16);
 	std::vector<std::string> labels;
@@ -226,7 +232,7 @@ int CTunerShareSetup::showMenu()
 		mf->setHint("", LOCALE_MENU_HINT_TUNERSHARE_BOX);
 		menu.addItem(mf);
 	}
-	if (boxes.empty())
+	if (!lend_only && boxes.empty())
 		menu.addItem(new CMenuForwarder(LOCALE_TUNERSHARE_NONE, false));
 
 	/* remote tuners in use here */

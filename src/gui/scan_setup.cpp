@@ -62,6 +62,7 @@
 
 #include <zapit/getservices.h>
 #include <zapit/scan.h>
+#include <zapit/tunershare.h>
 #include <zapit/zapit.h>
 #include <zapit/fbc.h>
 #include <zapit/unicable_check.h>
@@ -894,7 +895,7 @@ int CScanSetup::showScanMenuFrontendSetup()
 	CTunerShareSetup tunershare_setup;
 	setupMenu->addItem(GenericMenuSeparatorLine);
 	mf = new CMenuForwarder(LOCALE_TUNERSHARE_HEAD, true, NULL, &tunershare_setup);
-	mf->setHint("", LOCALE_MENU_HINT_TUNERSHARE);
+	mf->setHint("", CTunerShare::lendOnly() ? LOCALE_MENU_HINT_TUNERSHARE_SHARE : LOCALE_MENU_HINT_TUNERSHARE);
 	setupMenu->addItem(mf);
 
 	std::string zapit_lat_str;

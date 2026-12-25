@@ -539,9 +539,15 @@ int frontendOf(const std::string &name)
 	return dev >= 0 ? dev : found;
 }
 
+#if HAVE_CST_HARDWARE || HAVE_MIPS_HARDWARE
+const bool LEND_ONLY = true;
+#else
+const bool LEND_ONLY = false;
+#endif
+
 bool haveVTunerDevices()
 {
-	return access(vtunerPath(0).c_str(), F_OK) == 0;
+	return !LEND_ONLY && access(vtunerPath(0).c_str(), F_OK) == 0;
 }
 
 /* The vtuner off the CI modules (/proc/stb/tsmux, set by libstb-hal), while
@@ -864,7 +870,7 @@ struct TunerShareImpl {
 	}
 
 	bool shareOn() { return cfg.get("share", false).asBool(); }
-	bool useOn() { return cfg.get("use", true).asBool(); }
+	bool useOn() { return !LEND_ONLY && cfg.get("use", true).asBool(); }
 	bool offered(int fe)
 	{
 		return static_cast<const Json::Value &>(cfg)["offered"].get(std::to_string(fe), true).asBool();
@@ -2176,6 +2182,11 @@ void CTunerShare::setOffered(int fe_number, bool on)
 	d->cfg["offered"][std::to_string(fe_number)] = on;
 	d->save();
 	d->announce_now = true;
+}
+
+bool CTunerShare::lendOnly()
+{
+	return LEND_ONLY;
 }
 
 bool CTunerShare::haveVTuners()
