@@ -2507,7 +2507,7 @@ opkg.install.local.package Installeer lokale pakket
 opkg.messagebox.please.wait (((T))) Bitte warten...!
 opkg.messagebox.reinstall Herinstalleer %s?
 opkg.messagebox.remove Wissen%s?
-opkg.messagebox.size.error Onvoldoende geheugen beschikbaar voor dit pakket!
+opkg.messagebox.size.error Onvoldoende vrije opslagruimte. Maak ruimte vrij en probeer het opnieuw.
 opkg.messagebox.updates.available Updates beschikbare!
 opkg.separator.packages.available (((T))) verfügbare Pakete
 opkg.separator.packages.available.plugins (((T))) verfügbare Plugins
