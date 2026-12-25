@@ -33,6 +33,7 @@
 CKeyChooser::CKeyChooser(unsigned int * const Key, const neutrino_locale_t title, const std::string & Icon) : CMenuWidget(title, Icon)
 {
 	key = Key;
+	// the row of the current key below reads it whenever it is painted
 	keyName = CRCInput::getKeyName(*key);
 
 	addIntroItems();
