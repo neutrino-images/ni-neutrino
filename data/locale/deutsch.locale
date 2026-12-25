@@ -2558,6 +2558,7 @@ opkg.button.install Installieren
 opkg.button.reinstall Neu installieren
 opkg.button.search Suchen
 opkg.button.uninstall Deinstallieren
+opkg.button.update Aktualisieren
 opkg.button.update.check Updateprüfung
 opkg.category Kategorie
 opkg.category.all Alle Pakete
