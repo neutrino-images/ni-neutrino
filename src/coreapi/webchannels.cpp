@@ -28,6 +28,7 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 
 #include <list>
@@ -43,19 +44,17 @@ namespace webchannels
 namespace
 {
 
+// the file types loadWebchannels() reads
 int isListFile(const struct dirent *entry)
 {
-	const char *n = entry->d_name;
-	const size_t len = strlen(n);
-	if (len <= 3)
+	const char *dot = strrchr(entry->d_name, '.');
+	if (dot == NULL)
 		return 0;
-	if (n[len - 3] == 'x' && n[len - 2] == 'm' && n[len - 1] == 'l')
-		return 1;
-	if (n[len - 3] == 'm' && n[len - 2] == '3' && n[len - 1] == 'u')
-		return 1;
-	if (n[len - 2] == 't' && n[len - 1] == 'v')
-		return 1;
-	return 0;
+	const char *ext = dot + 1;
+	return strcasecmp("xml", ext) == 0
+		|| strcasecmp("m3u", ext) == 0
+		|| strcasecmp("m3u8", ext) == 0
+		|| strcasecmp("tv", ext) == 0;
 }
 
 // The var and the shipped folder may be one through a link.
