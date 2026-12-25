@@ -66,6 +66,12 @@ const UndeclaredSetting kUndeclared[] =
 	{ "the shipped web page writes the key and no consumer reads the member",
 	  COREAPI_NUMBER_FIELD(recording_epg_for_filename) },
 
+	/* Loaded, saved and read, yet no option to offer: the package manager keeps
+	   in it what its list was left showing. The categories it can name follow
+	   from the packages of the box, so a row could not state what it takes. */
+	{ "what the package list was left showing, which the package manager writes as the user chooses",
+	  COREAPI_TEXT_FIELD(opkg_category) },
+
 	// Lists and arrays of structs that no setting is offered over.
 	{ "the searches the event list keeps for the person to pick from again, which the screen fills as they search",
 	  COREAPI_AGGREGATE_FIELD(epg_search_history) },

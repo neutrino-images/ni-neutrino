@@ -1204,6 +1204,7 @@ int CNeutrinoApp::loadSetup(const char *fname)
 	setSettingsText(g_settings.backup_dir, configfile.getString("backup_dir", TARGET_ROOT "/media"));
 	setSettingsText(g_settings.update_dir, configfile.getString("update_dir", "/tmp"));
 	setSettingsText(g_settings.update_dir_opkg, configfile.getString("update_dir_opkg", g_settings.update_dir));
+	setSettingsText(g_settings.opkg_category, configfile.getString("opkg_category", ""));
 
 	// parentallock
 	if (!parentallocked)
@@ -2182,6 +2183,7 @@ void CNeutrinoApp::saveSetup(const char *fname)
 	configfile.setString("backup_dir", g_settings.backup_dir);
 	configfile.setString("update_dir", g_settings.update_dir);
 	configfile.setString("update_dir_opkg", g_settings.update_dir_opkg);
+	configfile.setString("opkg_category", g_settings.opkg_category);
 
 	// parentallock
 	configfile.setInt32("parentallock_prompt", g_settings.parentallock_prompt);

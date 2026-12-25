@@ -30,10 +30,10 @@ fields with a stated label	1
 flags compared against a screen	8
 groups the document declares	22
 key code defaults compared against this build's own load	50
-key to field pairs read out of the program	612
+key to field pairs read out of the program	613
 keys compared against what the program reads	402
-keys read anywhere in the tree	742
-keys whose default the scan can compare	448
+keys read anywhere in the tree	743
+keys whose default the scan can compare	449
 labels compared against a chooser	8
 labels compared against a number chooser	0
 labels compared against a stated field	1
@@ -41,7 +41,7 @@ labels compared against the locale names	482
 labels stated beside a field	485
 list, records and flag file rows	27
 lists and lists of records held to a read of the load	5
-locale names the program has	3346
+locale names the program has	3398
 memory backed folders tried	1
 number elements written and read back among their neighbours	147
 parameters the document describes	164
