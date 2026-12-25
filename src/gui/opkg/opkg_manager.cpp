@@ -186,7 +186,6 @@ void COPKGManager::init(int wizard_mode)
 		return;
 
 	is_wizard = wizard_mode;
-	OPKG_ERRORS();
 	width = 100;
 	menu = NULL;
 	pkg_map.clear();
@@ -197,7 +196,6 @@ void COPKGManager::init(int wizard_mode)
 	local_dir = &g_settings.update_dir_opkg;
 	initPackagePatternLists();
 
-	silent = false;
 	num_updates = 0;
 }
 
@@ -535,10 +533,13 @@ int COPKGManager::exec(CMenuTarget* parent, const string &actionKey)
 		loadBox->setMsgText(LOCALE_OPKG_UPDATE_CHECK);
 		loadBox->paint();
 
-		doUpdate();
-		pullPkgData();
+		doUpdate(true);
 
+		// Show message while reloading package list
 		loadBox->setMsgText(LOCALE_OPKG_UPDATE_READING_LISTS);
+		loadBox->paint();
+
+		pullPkgData();
 		updateMenu();
 		setCursor(pkg_name, selected);
 
@@ -788,10 +789,8 @@ bool COPKGManager::checkUpdates(bool show_progress)
 	if (!hasOpkgSupport() || opkgLockHeld())
 		return false;
 
-	silent = !show_progress;
-
 	// Updating available package lists from configured feeds
-	doUpdate();
+	doUpdate(show_progress);
 
 	// Grab package list data into pkg_map
 	pullPkgData();
@@ -799,17 +798,17 @@ bool COPKGManager::checkUpdates(bool show_progress)
 	return !stopsignal::ending();
 }
 
-int COPKGManager::doUpdate()
+int COPKGManager::doUpdate(bool show_error)
 {
 	int r = execCmd(pm_cmd[CMD_UPDATE], CShellWindow::QUIET);
 
 	if (r)
 	{
-		string msg = string(g_Locale->getText(LOCALE_OPKG_FAILURE_UPDATE));
-		msg += '\n' + terminal_str;
-		if (!silent)
+		if (show_error)
 		{
-			DisplayErrorMessage(msg.c_str());
+			if (loadBox) // only the menu makes it
+				loadBox->hide();
+			showError(g_Locale->getText(LOCALE_OPKG_FAILURE_UPDATE), NULL, terminal_str);
 		}
 		return r;
 	}
@@ -1904,6 +1903,12 @@ bool COPKGManager::askRemoval(const string &pkg_name, const opkgcompanions::Remo
 	return ShowMsg(LOCALE_OPKG_TITLE, text.data(), CMsgBox::mbrCancel, CMsgBox::mbYes | CMsgBox::mbCancel) != CMsgBox::mbrCancel;
 }
 
+// The window calls this when a command with ACKNOWLEDGE_EVENT alone ends with an error. Its caller says what
+// failed, once the window is closed.
+static void leaveErrorToCaller(int *)
+{
+}
+
 int COPKGManager::execCmd(const char *cmdstr, int verbose_mode)
 {
 	has_err = false;
@@ -1929,12 +1934,10 @@ int COPKGManager::execCmd(const char *cmdstr, int verbose_mode)
 	sigc::slot3<void, string*, int*, bool*> sl_shell;
 	sl_shell = sigc::mem_fun(*this, &COPKGManager::handleShellOutput);
 	shell.OnShellOutputLoop.connect(sl_shell);
-#if 0
-	//demo for custom error message inside shell window loop
-	sigc::slot1<void, int*> sl1;
-	sl1 = sigc::mem_fun(*this, &COPKGManager::showErr);
-	shell.OnResultError.connect(sl1);
-#endif
+
+	// without a slot the window reports an error in English, over the output that tells why
+	shell.OnResultError.connect(sigc::ptr_fun(&leaveErrorToCaller));
+
 	shell.exec();
 
 	return res;
@@ -2037,14 +2040,6 @@ void COPKGManager::handleShellOutput(string* cur_line, int* res, bool* ok)
 	*res = _res;
 }
 
-void COPKGManager::showErr(int* res)
-{
-	string err = to_string(*res);
-	string errtest = err_list[1].id;
-	if (!silent)
-		DisplayErrorMessage(errtest.c_str());
-}	
-
 void COPKGManager::showError(const char* local_msg, char* err_message, const string &additional_text)
 {
 	string msg = local_msg ? string(local_msg) + "\n" : "";
@@ -2052,8 +2047,7 @@ void COPKGManager::showError(const char* local_msg, char* err_message, const str
 		msg += string(err_message) + ":\n";
 	if (!additional_text.empty())
 		msg += additional_text;
-	if (!silent)
-		DisplayErrorMessage(msg.c_str());
+	DisplayErrorMessage(msg.c_str());
 }
 
 bool COPKGManager::showUnsatisfiedDeps(const string &pkg_name, const string &opts)
@@ -2074,8 +2068,6 @@ bool COPKGManager::showUnsatisfiedDeps(const string &pkg_name, const string &opt
 	for (size_t i = 0; i < deps.missing.size(); i++)
 		missing += (i ? ", " : "") + deps.missing[i];
 
-	/* shown whatever silent says: an install runs only on the user's
-	   request */
 	const string info = g_Locale->getText(LOCALE_OPKG_MESSAGEBOX_INSTALL_MISSING);
 	vector<char> text(info.size() + names.size() + missing.size() + 1);
 	snprintf(text.data(), text.size(), info.c_str(), names.c_str(), missing.c_str());
