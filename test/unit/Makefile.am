@@ -335,7 +335,8 @@ coreapi_tests_SOURCES = \
 # over values read off the box, linked so the cases drive the object the
 # program runs.
 # audioplay.o is the thread of the audio player, with the two objects its files
-# are described by; test_audioplay.cpp answers for the decoders behind it.
+# are described by, and netfile.o opens the stations it plays;
+# test_audioplay.cpp answers for the decoders behind it.
 # rcinput.o carries the message queue under test; abstime.o and stopsignal.o,
 # which needs nothing but the C library, are the objects it needs besides the
 # stubs in test_postmsg.cpp. commandsink_real.o comes out of the
@@ -423,6 +424,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/driver/audioplay.o \
 	$(top_builddir)/src/driver/audiofile.o \
 	$(top_builddir)/src/driver/audiometadata.o \
+	$(top_builddir)/src/driver/netfile.o \
 	$(top_builddir)/src/driver/rcinput.o \
 	$(top_builddir)/src/driver/abstime.o \
 	$(top_builddir)/src/driver/tsaudiotype.o \
