@@ -54,6 +54,7 @@
 #include "settings.h"
 #include "zapit.h"
 #include <xmlinterface.h>
+#include <eitd/xmlutil.h>
 #include <coreapi/webchannels.h>
 
 static std::string kodiClearKeys(const std::string &license_type, const std::string &license_key);
@@ -730,6 +731,8 @@ void CBouquetManager::loadBouquets(bool ignoreBouquetFile)
 	if(!EpgXMLMapping.empty()){
 		EpgXMLMapping.clear();
 	}
+	if (this == g_bouquetManager)
+		relinkXMLTVChannels();
 	LogoStart();
 	TIMER_STOP("[zapit] bouquet loading took");
 }
