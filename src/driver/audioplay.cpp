@@ -33,6 +33,7 @@
 #include <config.h>
 #endif
 #include <global.h>
+#include <errno.h>
 #include <stdio.h>
 #include <fcntl.h>
 #include <sched.h>
@@ -49,8 +50,12 @@
 void CAudioPlayer::stop()
 {
 	state = CBaseDec::STOP_REQ;
-	if(thrPlay)
-		pthread_join(thrPlay,NULL);
+	while (thrPlay && pthread_tryjoin_np(thrPlay, NULL) == EBUSY)
+	{
+		usleep(10000);
+		// each time, as a decoder that is done with a jump sets it to PLAY
+		state = CBaseDec::STOP_REQ;
+	}
 	thrPlay = 0;
 	state = CBaseDec::STOP;
 }
