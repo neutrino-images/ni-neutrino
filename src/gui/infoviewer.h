@@ -169,6 +169,8 @@ class CInfoViewer : public sigc::trackable
 	/* That bar is up: the live channel's EPG events and the update timer
 	   leave it alone until killTitle() or showTitle(). */
 	bool     movie_up;
+	/* the bar is up and shows a file, not a channel */
+	bool	 showsFile() const { return is_visible && fileplay; }
 
 	char     aspectRatio;
 	uint32_t sec_timer_id;

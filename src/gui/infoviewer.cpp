@@ -2312,6 +2312,7 @@ void CInfoViewer::killTitle()
 	if (is_visible)
 	{
 		is_visible = false;
+		fileplay = 0;
 		infoViewerBB->is_visible = false;
 
 		// InfoIcons
