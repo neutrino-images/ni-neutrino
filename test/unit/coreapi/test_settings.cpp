@@ -2075,6 +2075,8 @@ TEST_CASE("what a text setting takes is what one line of the file gives back", "
 {
 	FakeSettingsSource f;
 	InstalledSettingsSource installed(&f);
+	// none of the samples is the value the box holds, which is written as it is
+	f.strings["weather_city"] = "Hamburg";
 
 	for (size_t i = 0; i < kTextSampleCount; ++i)
 	{
@@ -2094,7 +2096,9 @@ TEST_CASE("what a text setting takes is what one line of the file gives back", "
 			continue;
 		}
 
-		ConfigDataMap m = throughTheFile("weather_city", value);
+		// what the box holds now is what goes into the file
+		CHECK(f.strings["weather_city"] == value);
+		ConfigDataMap m = throughTheFile("weather_city", f.strings["weather_city"]);
 		CHECK(m.size() == 1);
 		CHECK(m["weather_city"] == value);
 	}
