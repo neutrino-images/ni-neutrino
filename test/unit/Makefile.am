@@ -265,6 +265,7 @@ coreapi_tests_SOURCES = \
 	gui/test_opkgfailure.cpp \
 	gui/test_opkgcompanions.cpp \
 	gui/test_opkgcategories.cpp \
+	gui/test_opkgsystem.cpp \
 	eitd/test_dvbstring.cpp \
 	httpd/test_server.cpp \
 	support/test_httpclient.cpp \
@@ -364,8 +365,9 @@ coreapi_tests_SOURCES = \
 # needs nothing but the C++ library; it is linked alone as well, without the
 # package manager beside it. So is opkg_failure.o, which reads why opkg failed,
 # opkg_companions.o, which tells what the package manager installs and removes
-# along with a package, and opkg_categories.o, which sorts its packages into
-# categories and searches them.
+# along with a package, opkg_categories.o, which sorts its packages into
+# categories and searches them, and opkg_system.o, which knows those a box can
+# not do without.
 # helpers.o carries the spawn helper the shipped program uses, so the case that
 # pins what it does with an ampersand drives that object and not a copy. debug.o,
 # the json archive and the network library are what it needs besides;
@@ -409,6 +411,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/gui/opkg/opkg_failure.o \
 	$(top_builddir)/src/gui/opkg/opkg_companions.o \
 	$(top_builddir)/src/gui/opkg/opkg_categories.o \
+	$(top_builddir)/src/gui/opkg/opkg_system.o \
 	$(top_builddir)/src/eitd/edvbstring.o \
 	$(top_builddir)/src/eitd/SIutils.o \
 	$(top_builddir)/src/timerd/timerwake.o \
