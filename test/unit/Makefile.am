@@ -46,6 +46,8 @@ AM_CPPFLAGS = \
 	-DNI_WEB_OPENAPI_DUMP='"$(abs_builddir)/openapi.json"' \
 	@MHD_CFLAGS@ \
 	@HWLIB_CFLAGS@
+	@HWLIB_CFLAGS@ \
+	@PNG_CFLAGS@
 
 AUTOMAKE_OPTIONS = subdir-objects
 
@@ -203,6 +205,7 @@ coreapi_tests_SOURCES = \
 	driver/test_streamformat.cpp \
 	driver/test_recordtuner.cpp \
 	driver/test_keyrepeat.cpp \
+	driver/test_picsize.cpp \
 	coreapi/test_eventbus.cpp \
 	coreapi/test_messagebridge.cpp \
 	coreapi/test_channels.cpp \
@@ -361,6 +364,8 @@ coreapi_tests_SOURCES = \
 # decoder in SIutils.o, which needs nothing but the C library either.
 # cc_picture_size.o gives the size a picture component takes and needs
 # nothing; it is linked alone, as the components around it are not.
+# The picture loaders, bmp.o to svg.o, read a file and need nothing but the
+# library of its format; for GIF that is the one configure finds.
 # opkg_deps.o reads what opkg reports about dependencies it cannot satisfy and
 # needs nothing but the C++ library; it is linked alone as well, without the
 # package manager beside it. So is opkg_failure.o, which reads why opkg failed,
@@ -433,6 +438,12 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/driver/tsaudiotype.o \
 	$(top_builddir)/src/system/stopsignal.o \
 	$(top_builddir)/src/driver/recordtuner.o \
+	$(top_builddir)/src/driver/pictureviewer/bmp.o \
+	$(top_builddir)/src/driver/pictureviewer/crw.o \
+	$(top_builddir)/src/driver/pictureviewer/gif.o \
+	$(top_builddir)/src/driver/pictureviewer/jpeg.o \
+	$(top_builddir)/src/driver/pictureviewer/png.o \
+	$(top_builddir)/src/driver/pictureviewer/svg.o \
 	$(top_builddir)/lib/libmd5sum/libmd5sum.a \
 	$(top_builddir)/lib/libconfigfile/libconfigfile.a \
 	$(top_builddir)/lib/timerdclient/libtimerdclient.a \
@@ -443,6 +454,8 @@ coreapi_tests_LDADD = \
 	@MHD_LIBS@ \
 	$(PUGIXML_LIBS) \
 	-lcrypto \
+	@PNG_LIBS@ \
+	@TEST_GIF_LIBS@ \
 	-ljpeg \
 	-lz \
 	-lutil \
