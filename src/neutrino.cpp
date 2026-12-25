@@ -7138,9 +7138,6 @@ void CNeutrinoApp::standbyMode(bool bOnOff, bool fromDeepStandby, bool leaveTv)
 		coreapi::holdVfdBacklight(true);
 		coreapi::cecStandby(true);
 
-		InfoClock->enableInfoClock(false);
-		InfoIcons->enableInfoIcons(false); // InfoIcons
-
 		//remember tuned channel-id
 		standby_channel_id = CZapit::getInstance()->GetCurrentChannelID();
 
@@ -7169,6 +7166,9 @@ void CNeutrinoApp::standbyMode(bool bOnOff, bool fromDeepStandby, bool leaveTv)
 
 		if (g_InfoViewer->is_visible)
 			g_InfoViewer->killTitle();
+		// Not earlier: closing the infobar switches the clock on.
+		InfoClock->enableInfoClock(false);
+		InfoIcons->enableInfoIcons(false); // InfoIcons
 		/* paintBackground paints the mute icon back after clearing the
 		   screen, and the screen is frozen right after it, so a muted box
 		   kept showing the icon in standby. Off while in standby, as the
