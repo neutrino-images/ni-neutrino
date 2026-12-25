@@ -2127,7 +2127,8 @@ void CAudioPlayerGui::pause()
 
 void CAudioPlayerGui::ff(unsigned int seconds)
 {
-	if (m_state == CAudioPlayerGui::FF)
+	// a jump plays on from where it ends
+	if (m_state == CAudioPlayerGui::FF || (seconds && m_state != CAudioPlayerGui::STOP))
 	{
 		m_state = CAudioPlayerGui::PLAY;
 		CAudioPlayer::getInstance()->ff(seconds);
@@ -2146,7 +2147,8 @@ void CAudioPlayerGui::ff(unsigned int seconds)
 
 void CAudioPlayerGui::rev(unsigned int seconds)
 {
-	if (m_state == CAudioPlayerGui::REV)
+	// a jump plays on from where it ends
+	if (m_state == CAudioPlayerGui::REV || (seconds && m_state != CAudioPlayerGui::STOP))
 	{
 		m_state = CAudioPlayerGui::PLAY;
 		CAudioPlayer::getInstance()->rev(seconds);
