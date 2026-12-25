@@ -1178,6 +1178,13 @@ int CMoviePlayerGui::exec(CMenuTarget * parent, const std::string & actionKey)
 	if (parent)
 		parent->hide();
 
+	/* The file selection turns the clock on when it closes, for the playback
+	   that may follow, and so does the start of a playback. Opened from a menu
+	   the clock is off; left running it would paint itself over the menu, whose
+	   next paint blocks it with that picture left on screen. A clock that is
+	   only blocked counts as on: the playback gets it going again. */
+	const bool clock_on = CInfoClock::getInstance()->isRun();
+
 	if (actionKey == "fileplayback_video" || actionKey == "fileplayback_audio" || actionKey == "tsmoviebrowser")
 	{
 		if (actionKey == "fileplayback_video") {
@@ -1296,6 +1303,7 @@ int CMoviePlayerGui::exec(CMenuTarget * parent, const std::string & actionKey)
 		while (repeat_mode || filelist_it != filelist.end());
 	}
 	selecting = false;
+	CInfoClock::getInstance()->enableInfoClock(clock_on);
 
 	bookmarkmanager->flush();
 
