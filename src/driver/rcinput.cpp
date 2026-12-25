@@ -58,6 +58,7 @@
 
 #include <algorithm>
 
+#include <connection/acceptretry.h>
 #include <eventserver.h>
 
 #include <global.h>
@@ -772,6 +773,11 @@ void CRCInput::getMsg_us(neutrino_msg_t * msg, neutrino_msg_data_t * data, uint6
 	int timer_id;
 	fd_set rfds;
 
+	static CAcceptRetry event_retry;
+	/* An event whose connection could not be taken keeps the event socket
+	   readable: up to this time the loop waits for everything but that socket. */
+	uint64_t event_pause_end = 0;
+
 	*data = 0;
 	last_key_repeated = false;
 
@@ -857,6 +863,15 @@ void CRCInput::getMsg_us(neutrino_msg_t * msg, neutrino_msg_data_t * data, uint6
 			}
 		}
 
+		// and so does the end of the event socket's pause
+		const bool event_pause = event_pause_end > wait_begin;
+		bool wait_for_event = false;
+		if ( event_pause && event_pause_end - wait_begin < (uint64_t) targetTimeout )
+		{
+			targetTimeout = event_pause_end - wait_begin;
+			wait_for_event = true;
+		}
+
 		tvselect.tv_sec = targetTimeout/1000000;
 		tvselect.tv_usec = targetTimeout%1000000;
 
@@ -873,7 +888,8 @@ void CRCInput::getMsg_us(neutrino_msg_t * msg, neutrino_msg_data_t * data, uint6
 #endif /* KEYBOARD_INSTEAD_OF_REMOTE_CONTROL */
 				FD_SET(fd_keyb, &rfds);
 
-		FD_SET(fd_event, &rfds);
+		if (!event_pause)
+			FD_SET(fd_event, &rfds);
 		FD_SET(fd_pipe_high_priority[0], &rfds);
 		FD_SET(fd_pipe_low_priority[0], &rfds);
 		const int fd_stop = stopsignal::wakeFd();
@@ -911,6 +927,8 @@ void CRCInput::getMsg_us(neutrino_msg_t * msg, neutrino_msg_data_t * data, uint6
 		}
 		else if ( status == 0 ) // Timeout!
 		{
+			if ( wait_for_event )
+				continue;
 			if ( wait_for_tick )
 			{
 				tick();
@@ -1072,13 +1090,20 @@ void CRCInput::getMsg_us(neutrino_msg_t * msg, neutrino_msg_data_t * data, uint6
 		   */
 #endif /* KEYBOARD_INSTEAD_OF_REMOTE_CONTROL */
 
+		int fd_eventclient = -1;
 		if(FD_ISSET(fd_event, &rfds)) {
 			//printf("[neutrino] event - accept!\n");
 			socklen_t          clilen;
 			struct sockaddr_in cliaddr;
 			clilen = sizeof(cliaddr);
-			int fd_eventclient = accept(fd_event, (struct sockaddr *) &cliaddr, &clilen);
+			fd_eventclient = accept(fd_event, (struct sockaddr *) &cliaddr, &clilen);
+			if (fd_eventclient >= 0)
+				event_retry.taken();
+			else if (event_retry.failed(errno, "neutrino event"))
+				event_pause_end = time_monotonic_us() + CAcceptRetry::pause_ms * 1000;
+		}
 
+		if (fd_eventclient >= 0) {
 			*msg = RC_nokey;
 			//printf("[neutrino] network event - read!\n");
 			CEventServer::eventHead emsg;
