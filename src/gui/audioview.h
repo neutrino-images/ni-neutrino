@@ -31,10 +31,10 @@
    whatever leaves the OSD transparent - a window closing, the infobar
    taken down - gets it back with the next fill().
 
-   Web radio in radio mode has the picture on the video plane, too;
-   there the bars stand on the transparent OSD, painted from neutrino's
-   main loop on a timer (handleTimer()) while the radio plays in the
-   background.
+   Web radio in radio mode keeps the radio picture on the video plane;
+   there the bars stand on the transparent OSD, painted on the tick of
+   CRCInput while the radio plays in the background and the box waits for
+   a key.
 
    The picture is audioview.jpg, a stage made for the bars: their floor
    line lies at 5/9 of its height, where calcArea() puts them. Without the
@@ -53,7 +53,6 @@
 #include <vector>
 
 #include <driver/framebuffer.h>
-#include <driver/rcinput.h>
 
 class CAudioView
 {
@@ -72,13 +71,12 @@ class CAudioView
 		/* sound alone plays in the movie player; osd_pic: the picture on
 		   the OSD (the video plane has none) */
 		void start(bool osd_pic);
-		/* web radio plays in the background: the bars on a timer */
+		/* web radio plays in the background: the bars on a tick */
 		void startRadio();
-		/* the playback is over: picture, bars, timer and tap gone; from
-		   either the GUI or the background player's thread */
+		/* the playback is over: picture, bars and tap gone; from either
+		   the GUI or the background player's thread. Web radio's bars and
+		   the tick go on a later tick, in the thread that paints. */
 		void stop();
-		/* neutrino's timer events: true for the bars' timer */
-		bool handleTimer(neutrino_msg_data_t data);
 
 		/* the picture into what is transparent on the OSD */
 		void fill();
@@ -91,6 +89,8 @@ class CAudioView
 		bool loadPicture();
 		void calcArea();
 		bool areaFree();
+		static void radioTick();
+		bool endRadio();
 		void render(const std::vector<int> &b);
 		void restoreArea();
 
@@ -98,7 +98,7 @@ class CAudioView
 		std::mutex m;
 		bool active;
 		bool osd_picture;	// the movie player's: the picture on the OSD
-		uint32_t timer;		// web radio's bars
+		bool radio;		// web radio's bars, on the tick
 		bool painted;
 		int x, y, w, h;		// the bars' area: bars and floor
 		int bars_h, floor_h;
