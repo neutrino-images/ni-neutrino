@@ -133,6 +133,9 @@ void COsdHelpers::changeOsdResolution(uint32_t mode, bool automode/*=false*/, bo
 		modeNew = OSDMODE_720;
 
 	idx = frameBuffer->getIndexOsdResolution(modeNew);
+	/* what the framebuffer has, which need not be what was asked for */
+	if (idx < frameBuffer->osd_resolutions.size())
+		modeNew = frameBuffer->osd_resolutions[idx].mode;
 	const bool sizeChanges = (modeNew != getOsdResolution());
 	resetOsd = sizeChanges;
 #if 1
