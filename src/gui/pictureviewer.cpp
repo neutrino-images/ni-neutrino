@@ -339,10 +339,13 @@ int CPictureViewerGui::show()
 			if (m_state == SLIDESHOW)
 			{
 				m_time=(long)time(NULL);
-				unsigned int next = selected + 1;
-				if (next >= playlist.size())
-					next = 0;
-				view(next);
+				if (!playlist.empty())
+				{
+					unsigned int next = selected + 1;
+					if (next >= playlist.size())
+						next = 0;
+					view(next);
+				}
 			}
 		}
 		else if (msg == CRCInput::RC_left || msg == CRCInput::RC_previoussong)
@@ -461,7 +464,7 @@ int CPictureViewerGui::show()
 					CViewList::iterator p = playlist.begin()+selected;
 					playlist.erase(p);
 					if (selected >= playlist.size())
-						selected = playlist.size()-1;
+						selected = playlist.empty() ? 0 : playlist.size()-1;
 					update = true;
 				}
 			}
@@ -979,7 +982,7 @@ void CPictureViewerGui::deletePicFile(unsigned int index, bool mode)
 		if(mode)
 			selected = selected-1;
 		if (selected >= playlist.size())
-			selected = playlist.size()-1;
+			selected = playlist.empty() ? 0 : playlist.size()-1;
 	}
 }
 
