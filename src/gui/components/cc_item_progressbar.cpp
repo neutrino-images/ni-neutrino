@@ -43,6 +43,8 @@
 #include <gui/pictureviewer.h>
 extern CPictureViewer * g_PicViewer;
 
+std::recursive_mutex CProgressBarCache::pbc_mutex;
+
 namespace {
 struct CProgressBarCacheCleanup {
 	~CProgressBarCacheCleanup()
@@ -147,6 +149,7 @@ void CProgressBar::initDimensions()
 
 void CProgressBarCache::pbcClear()
 {
+	std::lock_guard<std::recursive_mutex> lock(pbc_mutex);
 	for (std::vector<CProgressBarCache *>::iterator it = pbCache.begin(); it != pbCache.end(); ++it) {
 		delete (*it);
 		(*it) = NULL;
@@ -426,6 +429,7 @@ void CProgressBar::paintProgress(const bool &do_save_bg)
 				is_painted = true;
 			}
 			else {
+				std::lock_guard<std::recursive_mutex> lock(CProgressBarCache::pbc_mutex);
 			CProgressBarCache *pbc = CProgressBarCache::pbcLookup(pb_height, pb_max_width, pb_active_col, pb_passive_col, *pb_design, pb_invert, *pb_gradient, pb_red, pb_yellow, pb_green);
 			if (pbc)
 				pbc->pbcPaint(pb_x, pb_y, pb_active_width, pb_passive_width);
