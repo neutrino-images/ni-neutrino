@@ -42,7 +42,7 @@ namespace
 
 constexpr EnumValue kLcdInfoLine[] =
 {
-#if BOXMODEL_H7 || BOXMODEL_BRE2ZE4K
+#if BOXMODEL_H7 || BOXMODEL_BRE2ZE4K || BOXMODEL_HD60 || BOXMODEL_HD61 || BOXMODEL_OSMINI4K || BOXMODEL_OSMIO4K
 	option(0).label("lcd_info_line_channelnumber"),
 #else
 	option(0).label("lcd_info_line_channelname"),
@@ -171,8 +171,10 @@ long glcdScrollSpeedDefault()
 
 constexpr Descriptor kSettings[] =
 {
-	/* The channel line the front panel shows. The H7 and the BRE2ZE4K word
-	   nought as the channel number, every other box as the channel name. */
+	/* The channel line the front panel shows. A display of digits words
+	   nought as the channel number (the H7, the BRE2ZE4K, the HD60, the HD61,
+	   the OS mini 4K and the OS mio 4K, whose libstb-hal names
+	   HW_DISPLAY_LED_NUM), every other box as the channel name. */
 	enumRow("lcd_info_line")
 		.section("display")
 		.label("lcd_info_line")
