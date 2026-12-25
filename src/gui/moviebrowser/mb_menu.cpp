@@ -483,9 +483,6 @@ bool CMovieBrowser::showMenu(bool calledExternally)
 
 	delete nfs;
 
-	if (m_header && m_header->getClockObject())
-		m_header->enableClock();
-
 	return(true);
 }
 
