@@ -732,8 +732,8 @@ TEST_CASE("a list of texts refuses what its file cannot give back", "[settingsel
 	// An empty line is the end of the text and not an entry.
 	CHECK_FALSE(settings::set("webtv_xml", "/a.xml\n\n/b.xml").ok());
 	CHECK_FALSE(settings::set("webtv_xml", "/a.xml\n").ok());
-	// One entry is one line of text, so a number sign cuts nothing off.
-	CHECK_FALSE(settings::set("webtv_xml", "/a.xml#x").ok());
+	// One entry is one line of text, without control bytes.
+	CHECK_FALSE(settings::set("webtv_xml", "/a.xml\x7f" "x").ok());
 	CHECK_FALSE(settings::set("webtv_xml", " /a.xml").ok());
 	CHECK_FALSE(settings::set("webtv_xml", std::string("/a") + '\0' + "b").ok());
 	CHECK_FALSE(settings::set("webtv_xml", std::string("/a\tb")).ok());
@@ -826,7 +826,7 @@ TEST_CASE("a list of records refuses a record its fields do not describe", "[set
 	CHECK_FALSE(settings::set("usermenu", withThree("Red\tx\t2")).ok());
 	CHECK_FALSE(settings::set("usermenu", withThree("Red\t-3\t2")).ok());
 	// A member is a line of text like any other.
-	CHECK_FALSE(settings::set("usermenu", withThree("Re#d\t1\t2")).ok());
+	CHECK_FALSE(settings::set("usermenu", withThree("Re\x7f" "d\t1\t2")).ok());
 	CHECK_FALSE(settings::set("usermenu", withThree(" Red\t1\t2")).ok());
 	// An empty line is no record.
 	CHECK_FALSE(settings::set("usermenu", "A\t1\t2\n\nB\t2\t6\nC\t3\t7\nD\t4\t2").ok());
@@ -1189,7 +1189,7 @@ TEST_CASE("a value refused as text is refused the same way through records", "[s
 	const Case bad[] = {
 		{ "key", "x", "old\tx\t1" },
 		{ "key", "-3", "old\t-3\t1" },
-		{ "title", "Re#d", "Re#d\t10\t1" },
+		{ "title", "Re\x7f" "d", "Re\x7f" "d\t10\t1" },
 		{ "title", " old", " old\t10\t1" }
 	};
 	for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)

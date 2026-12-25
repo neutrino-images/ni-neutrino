@@ -4355,7 +4355,7 @@ TEST_CASE("a write of one key is refused with the code its value earns", "[write
 	struct P { const char *path; std::string body; bool fail_read; bool fail_write; int code; const char *type; };
 	const std::string longText(5000, 'a');
 	const P ps[] = {
-		{ "/api/v1/settings/channel", "{\"livestreamScriptPath\":\"a#b\"}", false, false, 400, "bad-string" },
+		{ "/api/v1/settings/channel", "{\"livestreamScriptPath\":\"a\\u007fb\"}", false, false, 400, "bad-string" },
 		{ "/api/v1/settings/channel", "{\"webtv_stream_restart_attempts\":\"on\"}", false, false, 400, "not-a-number" },
 		{ "/api/v1/settings/channel", "{\"livestreamResolution\":\"1234\"}", false, false, 400, "not-a-listed-value" },
 		{ "/api/v1/settings/channel", "{\"livestreamScriptPath\":\"" + longText + "\"}", false, false, 400, "value-too-long" },

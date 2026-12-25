@@ -253,7 +253,7 @@ TEST_CASE("a list the settings refuse is answered and left as it was", "[compat]
 	store.values.webtv_xml.push_back("/keep.xml");
 
 	CStringList form;
-	form["webtv"] = "/a.xml#cut";
+	form["webtv"] = "/a.xml\x7f" "cut";
 	form["webradio"] = "/r.xml";
 	coreapi::settings::Refusals failed;
 	legacyWriteWebLists(form, failed);
