@@ -215,6 +215,7 @@ coreapi_tests_SOURCES = \
 	system/test_httptool.cpp \
 	system/test_remotetimer.cpp \
 	timerd/test_timerwake.cpp \
+	timerd/test_timerclock.cpp \
 	timerd/test_timerepg.cpp \
 	lib/timerdclient/test_timerdannounce.cpp \
 	lib/timerdclient/test_timerdclient.cpp \
@@ -392,6 +393,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/eitd/edvbstring.o \
 	$(top_builddir)/src/eitd/SIutils.o \
 	$(top_builddir)/src/timerd/timerwake.o \
+	$(top_builddir)/src/timerd/timerclock.o \
 	$(top_builddir)/src/timerd/timerepg.o \
 	$(top_builddir)/src/system/debug.o \
 	$(top_builddir)/lib/jsoncpp/libjsoncpp.a \
@@ -515,6 +517,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/fixtures/unbusy-menu-exec-oneline.cpp scan/fixtures/busy-menu-exec-oneline.cpp \
 	scan/fixtures/unbusy-menu-exec-dot.cpp scan/fixtures/unbusy-menu-exec-bare.cpp \
 	scan/fixtures/unbusy-menu-exec-space.cpp \
+	scan/check-timerd-clock.sh \
 	scan/strip-comments.awk scan/blank-if0.awk scan/bounds.awk scan/pairs.awk scan/fields.awk \
 	scan/keyvals.awk scan/choices.awk scan/enums.awk scan/labels.awk \
 	scan/settingstext.awk scan/addsetting.awk scan/rows.awk scan/fixtures/addsetting.cpp scan/fixtures/addsetting-array.cpp scan/fixtures/display/display.cpp \
@@ -954,6 +957,7 @@ scan-locale-work:
 	@$(SHELL) $(srcdir)/scan/check-locale-work.sh $(top_srcdir)
 
 scan-button-label-defaults:
+	@$(SHELL) $(srcdir)/scan/check-timerd-clock.sh $(top_srcdir)
 	@$(SHELL) $(srcdir)/scan/check-button-label-defaults.sh $(top_srcdir)
 
 scan-timerd-response-zeroed:
