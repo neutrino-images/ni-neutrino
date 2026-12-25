@@ -187,6 +187,7 @@ int CSettingsManager::backup()
 			return res;
 	}
 
+	bool saved = false;
 	struct statfs s;
 	int ret = ::statfs(dir.c_str(), &s);
 	if (ret == 0 && s.f_type != 0x72b6L) /*jffs2*/
@@ -197,12 +198,16 @@ int CSettingsManager::backup()
 		std::string backup_sh = find_executable("backup.sh");
 		std::string fname = "settings_" + getBackupSuffix(); // file ending is set by backup script;
 		dprintf(DEBUG_NORMAL, "[CSettingsManager]\t[%s - %d] executing [%s %s]\n", __func__, __LINE__, backup_sh.c_str(), dir.c_str());
-		my_system(3, backup_sh.c_str(), dir.c_str(), fname.c_str());
+		saved = !backup_sh.empty() &&
+			my_system(3, backup_sh.c_str(), dir.c_str(), fname.c_str()) == 0;
+		// half an archive is no backup
+		if (!saved && !backup_sh.empty())
+			unlink((dir + "/" + fname + ".tar.gz").c_str());
 
 		hintBox->hide();
 		delete hintBox;
 	}
-	else
+	if (!saved)
 		ShowMsg(LOCALE_MESSAGEBOX_ERROR, g_Locale->getText(LOCALE_SETTINGS_BACKUP_FAILED),CMsgBox::mbrBack, CMsgBox::mbBack, NEUTRINO_ICON_ERROR);
 
 	return res;
