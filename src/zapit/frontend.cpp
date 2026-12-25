@@ -38,6 +38,7 @@
 #include "getservices.h"
 #include "frontend_c.h"
 #include "satconfig.h"
+#include "snrscale.h"
 #include <connection/basicserver.h>
 #include <zapit/client/msgtypes.h>
 #include <zapit/tunershare.h>
@@ -884,7 +885,7 @@ uint16_t CFrontend::getSignalNoiseRatio(void) const
 		{
 			if (prop[0].u.st.stat[i].scale == FE_SCALE_DECIBEL)
 			{
-				snr = prop[0].u.st.stat[i].svalue / 10;
+				snr = snrscale::share(prop[0].u.st.stat[i].svalue, currentTransponder.feparams.delsys);
 			}
 			else if (prop[0].u.st.stat[i].scale == FE_SCALE_RELATIVE)
 			{
