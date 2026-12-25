@@ -25,6 +25,7 @@
 #include <linux/dvb/frontend.h>
 
 #include <inttypes.h>
+#include <atomic>
 #include <map>
 #include <list>
 #include <string>
@@ -62,6 +63,7 @@ class CServiceScan : public OpenThreads::Thread
 	private:
 		bool started;
 		bool running;
+		std::atomic<bool> active;
 		bool abort_scan;
 		scan_type_t scan_mode;
 		int flags;
@@ -138,6 +140,9 @@ class CServiceScan : public OpenThreads::Thread
 		void AddServiceType(t_channel_id channel_id, uint8_t service_type);
 
 		bool Scanning() { return running; };
+		/* From Start() until the scan's thread has done its work, whether or
+		   not Stop() is called. */
+		bool Active() { return active; };
 		void Abort() { abort_scan = true; };
 		bool Aborted() { return abort_scan; };
 

@@ -60,6 +60,7 @@ CServiceScan::CServiceScan()
 {
 	started = false;
 	running = false;
+	active = false;
 	abort_scan = false;
 
 	cable_nid = 0;
@@ -84,9 +85,14 @@ bool CServiceScan::Start(scan_type_t mode, void * arg)
 	if (mode == SCAN_PROVIDER)
 		flags = *((int *)arg);
 	abort_scan = false;
+	// not the count of the scan before, should the thread not start
+	found_channels = 0;
 
         started = true;
+        active = true;
         int ret = start();
+        if (ret != 0)
+                active = false;
         return (ret == 0);
 }
 
@@ -136,6 +142,7 @@ void CServiceScan::run()
 		default:
 			break;
 	}
+	active = false;
 }
 
 void CServiceScan::CleanAllMaps()
