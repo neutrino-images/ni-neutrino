@@ -439,20 +439,27 @@ void waitForNode(const std::string &node, int seconds)
 #endif
 
 // The partition table command and what it is told on its input. Empty when
-// the box has no tool for it.
-std::string partitionCommand(const std::string &devnode, std::string &input)
+// the box has no tool for it. Windows passes over FAT and exFAT on a
+// partition of the type Linux, so those get one it opens.
+std::string partitionCommand(const std::string &devnode, const std::string &fmt, std::string &input)
 {
 	input.clear();
+	const bool is_vfat = fmt == "vfat";
+	const bool for_windows = is_vfat || fmt == "exfat";
 	const std::string sfdisk = find_executable("sfdisk");
 	const std::string sgdisk = find_executable("sgdisk");
 	const std::string fdisk = find_executable("fdisk");
 	if (!sfdisk.empty())
-		return "echo 'label: gpt\n;' | " + sfdisk + " -f " + devnode;
+		// the long type is the "Microsoft basic data" of GPT
+		return std::string("echo 'label: gpt\n") + (for_windows ? "type=EBD0A0A2-B9E5-4433-87C0-68B6B72699C7" : ";") + "' | " + sfdisk + " -f " + devnode;
 	if (!sgdisk.empty())
-		return sgdisk + " -Z -N 0 " + devnode;
+		return sgdisk + " -Z -N 0 " + (for_windows ? "-t 1:0700 " : "") + devnode;
 	if (!fdisk.empty())
 	{
-		input = "o\nn\np\n1\n2048\n\nw\n";
+		input = "o\nn\np\n1\n2048\n\n";
+		if (for_windows)
+			input += is_vfat ? "t\nc\n" : "t\n7\n";
+		input += "w\n";
 		return fdisk + " -u " + devnode;
 	}
 	return "";
@@ -667,7 +674,7 @@ FormatResult format(const std::string &disk, const std::string &fs, const std::s
 
 	FormatResult result = FormatResult::Done;
 	std::string input;
-	const std::string partcmd = partitionCommand(devnode, input);
+	const std::string partcmd = partitionCommand(devnode, tool->fmt, input);
 	if (partcmd.empty())
 	{
 		result = FormatResult::NoPartitionTool;
