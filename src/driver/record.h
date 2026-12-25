@@ -147,6 +147,7 @@ class CRecordInstance
 		void FilterPids(APIDList & apid_list);
 		record_error_msg_t MakeFileName(CZapitChannel * channel, bool may_wait = true);
 		bool SaveXml();
+		void StopTimer(bool remove_event, bool quiet);
 		void WaitRecMsg(time_t StartTime, time_t WaitTime);
 		void MakeExtFileName(CZapitChannel * channel, std::string &FilenameTemplate);
 		void StringReplace(std::string &str, const std::string search, const std::string rstr);
@@ -155,7 +156,9 @@ class CRecordInstance
 		virtual ~CRecordInstance();
 
 		virtual record_error_msg_t Record();
-		virtual bool Stop(bool remove_event = true);
+		/* quiet: from a thread beside the GUI's. Nothing is painted, and
+		   timerd is told over a connection of its own. */
+		virtual bool Stop(bool remove_event = true, bool quiet = false);
 		/* ended: the recording was stopped for new PIDs and did not start
 		   again, so nothing of it runs any more */
 		bool Update(bool &ended);
@@ -228,6 +231,7 @@ class CRecordManager : public CMenuTarget /*, public CChangeObserver*/
 		bool		StopSectionsd;
 		int		last_mode;
 		bool		autoshift;
+		bool		shut_down; // by Shutdown(): no recording starts any more
 		uint32_t	shift_timer;
 		/* recordings waiting for a tuner after theirs was taken back */
 		uint32_t	move_timer;
@@ -275,11 +279,13 @@ class CRecordManager : public CMenuTarget /*, public CChangeObserver*/
 		 * pending one forgotten, under this manager's lock, so a reader on
 		 * another thread finds either all of them or none. The lock is only
 		 * tried for a while, because the thread that ends the program may
-		 * hold it already (a signal interrupted it, or a loop a recording
-		 * start runs ends the program); the recordings then stay as they are
-		 * on disc, and false is answered.
+		 * hold it already (a loop a recording start runs ends the program),
+		 * or the thread it runs beside, which hangs; the recordings then stay
+		 * as they are on disc, and false is answered. No recording starts
+		 * after it. quiet as for the recording's own Stop(); what the GUI's
+		 * thread may be using without the lock stays as it is then.
 		 */
-		bool Shutdown();
+		bool Shutdown(bool quiet = false);
 
 		bool Record(const CTimerd::RecordingInfo * const eventinfo, const char * dir = NULL, bool timeshift = false, bool silent = false);
 		bool Record(const t_channel_id channel_id, const char * dir = NULL, bool timeshift = false, bool silent = false);

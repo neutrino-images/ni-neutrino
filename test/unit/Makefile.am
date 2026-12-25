@@ -324,8 +324,9 @@ coreapi_tests_SOURCES = \
 # recordtuner.o is what a recording decides about the live frontend, plain code
 # over values read off the box, linked so the cases drive the object the
 # program runs.
-# rcinput.o carries the message queue under test; abstime.o is the only object it
-# needs besides the stubs in test_postmsg.cpp. commandsink_real.o comes out of the
+# rcinput.o carries the message queue under test; abstime.o and stopsignal.o,
+# which needs nothing but the C library, are the objects it needs besides the
+# stubs in test_postmsg.cpp. commandsink_real.o comes out of the
 # archive with it, which is why that adapter lives in a file of its own.
 # tsaudiotype.o reads the audio type of a recording from its frames and needs
 # nothing besides the C library.
@@ -406,6 +407,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/driver/rcinput.o \
 	$(top_builddir)/src/driver/abstime.o \
 	$(top_builddir)/src/driver/tsaudiotype.o \
+	$(top_builddir)/src/system/stopsignal.o \
 	$(top_builddir)/src/driver/recordtuner.o \
 	$(top_builddir)/lib/libmd5sum/libmd5sum.a \
 	$(top_builddir)/lib/libconfigfile/libconfigfile.a \

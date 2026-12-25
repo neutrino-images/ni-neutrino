@@ -27,6 +27,7 @@
 #include <system/fsmounter.h>
 #include <system/helpers.h>
 #include <system/debug.h>
+#include <system/stopsignal.h>
 #include <system/progressscale.h>
 #include <eitd/sectionsd.h>
 
@@ -43,6 +44,8 @@
 #include <sys/reboot.h>
 
 #include <linux/version.h>
+
+#include <memory>
 
 #include <global.h>
 #include <neutrino.h>
@@ -375,6 +378,8 @@ bool CFlashTool::program(const std::string &filename, int globalProgressEndErase
 		statusViewer->showStatusMessageUTF(g_Locale->getText(LOCALE_FLASHUPDATE_ENTER_FLASH_SCRIPT));
 	}
 	stopDaemons();
+	// a flash that is only half written starts no system
+	std::unique_ptr<stopsignal::Critical> writing(new stopsignal::Critical);
 
 	if (statusViewer)
 	{
@@ -478,6 +483,8 @@ bool CFlashTool::program(const std::string &filename, int globalProgressEndErase
 		return false;
 	}
 	CVFD::getInstance()->ShowText("Flash OK.");
+	// from here to the restart of the box neither SIGTERM nor SIGINT ends the program
+	writing.release();
 	return true;
 }
 
