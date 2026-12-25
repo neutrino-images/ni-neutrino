@@ -40,9 +40,18 @@ namespace
    behind them. Neither condition is one check-hardware.sh reads,
    so the rows behind them are compiled by nothing that runs here. */
 
+/* The boxes whose front panel shows digits only, the ones whose libstb-hal
+   names HW_DISPLAY_LED_NUM. They are named in a #define rather than in the #if
+   below: check-hardware.sh compiles a table in every combination of the
+   conditions its #if lines name, and six boxes that exclude each other would
+   make that 512 builds where one name makes it 8. Each box is still compiled
+   on its own, as every condition the table mentions is. */
+#define LCD_SHOWS_DIGITS (BOXMODEL_H7 || BOXMODEL_BRE2ZE4K || BOXMODEL_HD60 \
+		|| BOXMODEL_HD61 || BOXMODEL_OSMINI4K || BOXMODEL_OSMIO4K)
+
 constexpr EnumValue kLcdInfoLine[] =
 {
-#if BOXMODEL_H7 || BOXMODEL_BRE2ZE4K || BOXMODEL_HD60 || BOXMODEL_HD61 || BOXMODEL_OSMINI4K || BOXMODEL_OSMIO4K
+#if LCD_SHOWS_DIGITS
 	option(0).label("lcd_info_line_channelnumber"),
 #else
 	option(0).label("lcd_info_line_channelname"),
