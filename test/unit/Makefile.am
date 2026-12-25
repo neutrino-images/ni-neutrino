@@ -189,6 +189,7 @@ coreapi_tests_SOURCES = \
 	system/test_statfsunit.cpp \
 	system/test_tostring.cpp \
 	system/test_shellword.cpp \
+	system/test_stopsignal.cpp \
 	system/test_recordname.cpp \
 	driver/test_postmsg.cpp \
 	driver/test_eventframe.cpp \
@@ -521,6 +522,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/pha
 	scan/fixtures/unbusy-menu-exec-oneline.cpp scan/fixtures/busy-menu-exec-oneline.cpp \
 	scan/fixtures/unbusy-menu-exec-dot.cpp scan/fixtures/unbusy-menu-exec-bare.cpp \
 	scan/fixtures/unbusy-menu-exec-space.cpp \
+	scan/check-stop-signal.sh \
 	scan/check-timerd-clock.sh \
 	scan/strip-comments.awk scan/blank-if0.awk scan/bounds.awk scan/pairs.awk scan/fields.awk \
 	scan/keyvals.awk scan/choices.awk scan/enums.awk scan/labels.awk \
@@ -961,6 +963,7 @@ scan-locale-work:
 	@$(SHELL) $(srcdir)/scan/check-locale-work.sh $(top_srcdir)
 
 scan-button-label-defaults:
+	@$(SHELL) $(srcdir)/scan/check-stop-signal.sh $(top_srcdir)
 	@$(SHELL) $(srcdir)/scan/check-timerd-clock.sh $(top_srcdir)
 	@$(SHELL) $(srcdir)/scan/check-button-label-defaults.sh $(top_srcdir)
 
