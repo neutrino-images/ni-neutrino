@@ -179,6 +179,7 @@ coreapi_tests_SOURCES = \
 	zapit/test_zapitclient_bouquetwrite.cpp \
 	zapit/test_zapitclient_await.cpp \
 	zapit/test_snrscale.cpp \
+	zapit/test_bouquetfreq.cpp \
 	zapit/test_livetp.cpp \
 	zapit/test_ca_pids.cpp \
 	system/test_atomicfile.cpp \
