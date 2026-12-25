@@ -915,17 +915,22 @@ struct TunerShareImpl {
 		return fe && !fe->isRemote() && fe->getMode() == CFrontend::FE_MODE_INDEPENDENT && offered(fe->getNumber());
 	}
 
+	/* a PiP does not lock its tuner */
+	static bool usedByPip(CFrontend *fe)
+	{
+#if ENABLE_PIP
+		for (int i = 0; i < 3; i++)
+			if (CZapit::getInstance()->GetPipFrontend(i) == fe)
+				return true;
+#endif
+		return false;
+	}
+
 	/* is it free for a lease now (CFEManager mutex and m held) */
 	bool freeToLend(CFrontend *fe)
 	{
-		if (!lendable(fe) || fe->Locked() || lent.count(fe))
+		if (!lendable(fe) || fe->Locked() || lent.count(fe) || usedByPip(fe))
 			return false;
-#if ENABLE_PIP
-		/* a PiP does not lock its tuner */
-		for (int i = 0; i < 3; i++)
-			if (CZapit::getInstance()->GetPipFrontend(i) == fe)
-				return false;
-#endif
 		/* in standby the live tuner is free, the EPG scan of standby too */
 		bool standby = CZapit::getInstance()->isStandby() || CZapit::getInstance()->isStandbyEpgScan();
 		return standby || fe != CFEManager::getInstance()->getLiveFE();
@@ -1768,7 +1773,7 @@ struct TunerShareImpl {
 			std::lock_guard<std::mutex> l(m);
 			for (std::map<std::string, std::shared_ptr<Session> >::iterator it = sessions.begin(); it != sessions.end();) {
 				Session &s = *it->second;
-				bool unused = !s.fe->Locked() && s.fe != livefe;
+				bool unused = !s.fe->Locked() && s.fe != livefe && !usedByPip(s.fe);
 				/* a tuner that is gone does not come back by itself */
 				bool gone = !s.active && lost.count(s.key);
 				if ((unused && (now || secondsSince(s.since) > GRACE_SECONDS)) || (gone && !s.fe->Locked() && s.fe != livefe)) {
