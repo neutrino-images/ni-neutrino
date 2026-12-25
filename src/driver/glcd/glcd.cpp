@@ -2007,8 +2007,8 @@ void cGLCD::UpdateBrightness()
 
 void cGLCD::SetBrightness(unsigned int b)
 {
-	if (cglcd)
-		cglcd->SetBrightness(b);
+	if (cglcd && cglcd->lcd)
+		cglcd->lcd->SetBrightness(b);
 }
 
 void cGLCD::TogglePower()
