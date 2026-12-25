@@ -159,6 +159,7 @@ coreapi_tests_SOURCES = \
 	coreapi/test_result.cpp \
 	coreapi/test_editgate.cpp \
 	lib/connection/test_basicclient.cpp \
+	lib/connection/test_basicsocket.cpp \
 	lib/libconfigfile/test_configfile.cpp \
 	lib/libnet/test_defaultroute.cpp \
 	lib/libmd5sum/test_md5.cpp \
