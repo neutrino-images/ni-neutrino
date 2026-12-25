@@ -1042,7 +1042,9 @@ void CMoviePlayerGui::Init(void)
 	info_1 = "";
 	info_2 = "";
 	filelist_it = filelist.end();
+	playing_removed = false;
 	vzap_it = filelist_it;
+	vzap_picked = false;
 	fromInfoviewer = false;
 	keyPressed = CMoviePlayerGui::PLUGIN_PLAYSTATE_NORMAL;
 	isScriptPlay = false;
@@ -1560,6 +1562,7 @@ void CMoviePlayerGui::ClearQueue()
 	repeat_mode = REPEAT_OFF;
 	filelist.clear();
 	filelist_it = filelist.end();
+	playing_removed = false;
 	milist.clear();
 }
 
@@ -1602,6 +1605,19 @@ void CMoviePlayerGui::makeFilename()
 	}
 }
 
+/* The movie browser's data of a file in the playlist, found by the file:
+   the playlist dialog edits and sorts filelist, but not milist. */
+MI_MOVIE_INFO *CMoviePlayerGui::movieInfoOf(const CFile &file)
+{
+	if (isMovieBrowser) {
+		for (size_t i = 0; i < milist.size(); i++) {
+			if (milist[i]->file.Name == file.Name)
+				return milist[i];
+		}
+	}
+	return NULL;
+}
+
 bool CMoviePlayerGui::prepareFile(CFile *file)
 {
 	bool ret = true;
@@ -1618,9 +1634,9 @@ bool CMoviePlayerGui::prepareFile(CFile *file)
 	}
 	if (isMovieBrowser) {
 		if (filelist_it != filelist.end()) {
-			unsigned idx = filelist_it - filelist.begin();
-			if(milist.size() > idx){
-				p_movie_info = milist[idx];
+			MI_MOVIE_INFO *mi = movieInfoOf(*file);
+			if (mi) {
+				p_movie_info = mi;
 				startposition = p_movie_info->bookmarks.start > 0 ? p_movie_info->bookmarks.start*1000 : -1;
 				printf("CMoviePlayerGui::prepareFile: file %s start %d\n", file_name.c_str(), startposition);
 			}
@@ -3374,19 +3390,15 @@ void CMoviePlayerGui::quickZap(neutrino_msg_t msg)
 		}
 		else if (!filelist.empty())
 		{
-			if (filelist_it < (filelist.end() - 1))
+			CFileList::iterator next = filelist_it;
+			if (!playing_removed && next != filelist.end())
+				++next;
+			if (next == filelist.end() && repeat_mode == REPEAT_ALL)
+				next = filelist.begin();
+			if (next != filelist.end())
 			{
 				playstate = CMoviePlayerGui::STOPPED;
-				++filelist_it;
-			}
-			else if (repeat_mode == REPEAT_ALL)
-			{
-				playstate = CMoviePlayerGui::STOPPED;
-				++filelist_it;
-				if (filelist_it == filelist.end())
-				{
-					filelist_it = filelist.begin();
-				}
+				filelist_it = next;
 			}
 		}
 		else if (msg == (neutrino_msg_t) g_settings.key_quickzap_up && timeshift)
@@ -3404,7 +3416,7 @@ void CMoviePlayerGui::quickZap(neutrino_msg_t msg)
 			keyPressed = CMoviePlayerGui::PLUGIN_PLAYSTATE_PREV;
 			ClearQueue();
 		}
-		else if (filelist.size() > 1)
+		else if (filelist.size() > 1 || playing_removed)
 		{
 			if (filelist_it != filelist.begin())
 			{
@@ -3418,6 +3430,23 @@ void CMoviePlayerGui::quickZap(neutrino_msg_t msg)
 			CNeutrinoApp::getInstance()->channelList->quickZap(msg);
 		}
 	}
+}
+
+/* Where playback goes on in a playlist the dialog has edited: at the file that
+   was at place. With that one taken out, removed is set and it is the entry
+   behind the nearest one ahead of it that is left, or the first with none left
+   there. When removed was set before, place is that of the next file. */
+static CFileList::iterator findPlaying(CFileList &list, size_t place, bool &removed)
+{
+	CFileList::iterator ahead = list.end();
+	for (CFileList::iterator it = list.begin(); it != list.end(); ++it) {
+		if (!removed && it->Place == place)
+			return it;
+		if (it->Place && it->Place < place && (ahead == list.end() || it->Place > ahead->Place))
+			ahead = it;
+	}
+	removed = true;
+	return ahead == list.end() ? list.begin() : ahead + 1;
 }
 
 /* whether CNeutrinoApp::handleMsg() opens a window for it during playback:
@@ -3469,6 +3498,9 @@ void CMoviePlayerGui::PlayFileLoop(void)
 	int position_tmp = 0;
 #endif
 	bool at_eof = !(playstate >= CMoviePlayerGui::PLAY);;
+	// at the end of the list no other file has come: it is still the one taken out
+	if (filelist_it != filelist.end())
+		playing_removed = false;
 	keyPressed = CMoviePlayerGui::PLUGIN_PLAYSTATE_NORMAL;
 
 	// bisectional jumps
@@ -3762,7 +3794,7 @@ void CMoviePlayerGui::PlayFileLoop(void)
 		} else if (msg == CRCInput::RC_previoussong || msg == CRCInput::RC_nextsong) {
 			quickZap(msg);
 		} else if ((fromInfoviewer || av_vzap_end) && msg == CRCInput::RC_ok) {
-			if (!filelist.empty() && (filelist_it != vzap_it))
+			if (!filelist.empty() && vzap_picked)
 			{
 				printf("CMoviePlayerGui::%s: start playlist movie #%d\n", __func__, (int)(vzap_it - filelist.begin()));
 				playstate = CMoviePlayerGui::STOPPED;
@@ -3800,9 +3832,12 @@ void CMoviePlayerGui::PlayFileLoop(void)
 				disableOsdElements(MUTE);
 				CFileBrowser *playlist = new CFileBrowser();
 				CFile *pfile = NULL;
-				int selected = std::distance( filelist.begin(), filelist_it );
+				const size_t place = std::distance( filelist.begin(), filelist_it ) + 1;
+				const bool listed = playing_removed || filelist_it != filelist.end();
+				for (size_t i = 0; i < filelist.size(); i++)
+					filelist[i].Place = i + 1;
 				filelist_it = filelist.end();
-				if (playlist->playlist_manager(filelist, selected, is_audio_playing))
+				if (playlist->playlist_manager(filelist, std::min(place, filelist.size()) - 1, is_audio_playing))
 				{
 					playstate = CMoviePlayerGui::STOPPED;
 					CFile *sfile = NULL;
@@ -3815,9 +3850,12 @@ void CMoviePlayerGui::PlayFileLoop(void)
 					}
 				}
 				else {
-					if (!filelist.empty())
-						filelist_it = filelist.begin() + selected;
+					filelist_it = filelist.end();
+					if (listed && !filelist.empty())
+						filelist_it = findPlaying(filelist, place, playing_removed);
 				}
+				vzap_it = filelist_it;
+				vzap_picked = false;
 				delete playlist;
 				enableOsdElements(MUTE);
 			}
@@ -4077,7 +4115,8 @@ void CMoviePlayerGui::PlayFileLoop(void)
 		makeScreenShot(true);
 
 	if (at_eof && !filelist.empty()) {
-		if (filelist_it != filelist.end() && repeat_mode != REPEAT_TRACK)
+		// for a file taken out of the list it is at the next one already
+		if (filelist_it != filelist.end() && repeat_mode != REPEAT_TRACK && !playing_removed)
 			++filelist_it;
 
 		if (filelist_it == filelist.end() && repeat_mode == REPEAT_ALL)
@@ -4204,9 +4243,12 @@ void CMoviePlayerGui::set_vzap_it(bool up)
 	//printf("CMoviePlayerGui::%s: vzap_it: %d count %s\n", __func__, (int)(vzap_it - filelist.begin()), up ? "up" : "down");
 	if (filelist.empty())
 		return;
+	/* A file taken out of the list plays between two entries: right goes to
+	   the one at filelist_it, left to the one ahead of it. */
+	const bool between = playing_removed && !vzap_picked;
 	if (up)
 	{
-		if (vzap_it < (filelist.end() - 1))
+		if (!between && vzap_it < (filelist.end() - 1))
 			++vzap_it;
 	}
 	else
@@ -4214,6 +4256,10 @@ void CMoviePlayerGui::set_vzap_it(bool up)
 		if (vzap_it > filelist.begin())
 			--vzap_it;
 	}
+	if (between)
+		vzap_picked = vzap_it != (up ? filelist.end() : filelist_it);
+	else if (!playing_removed)
+		vzap_picked = vzap_it != filelist_it;
 	//printf("CMoviePlayerGui::%s: vzap_it: %d\n", __func__, (int)(vzap_it - filelist.begin()));
 }
 
@@ -4267,6 +4313,7 @@ void CMoviePlayerGui::callInfoViewer(bool init_vzap_it)
 	{
 		//printf("CMoviePlayerGui::%s: init_vzap_it\n", __func__);
 		vzap_it = filelist_it;
+		vzap_picked = false;
 	}
 
 	if (timeshift != TSHIFT_MODE_OFF) {
@@ -4312,9 +4359,9 @@ void CMoviePlayerGui::callInfoViewer(bool init_vzap_it)
 #endif
 	}
 
-	/* A file picked by left/right from a playlist the movie browser did not
-	   make: nothing is read of it yet, so its name says which one it is. */
-	if (!init_vzap_it && !isMovieBrowser && vzap_it != filelist_it && vzap_it < filelist.end()) {
+	/* A file picked by left/right that the movie browser has no data of:
+	   nothing is read of it yet, so its name says which one it is. */
+	if (vzap_picked && !movieInfoOf(*vzap_it)) {
 		// its own name, else the last part of the path, or all of it
 		std::string name = vzap_it->Url.empty() ? "" : vzap_it->Name;
 		if (name.empty()) {
@@ -4338,11 +4385,11 @@ void CMoviePlayerGui::callInfoViewer(bool init_vzap_it)
 		mi = p_movie_info;
 		if (!filelist.empty() && g_settings.mode_left_right_key_tv == SNeutrinoSettings::VZAP)
 		{
-			if (vzap_it <= filelist.end()) {
-				unsigned idx = vzap_it - filelist.begin();
-				//printf("CMoviePlayerGui::%s: idx: %d\n", __func__, idx);
-				if(milist.size() > idx)
-					mi = milist[idx];
+			// a file taken out of the list keeps its own data while it plays
+			if (vzap_it != filelist.end() && (vzap_picked || !playing_removed)) {
+				MI_MOVIE_INFO *listed = movieInfoOf(*vzap_it);
+				if (listed)
+					mi = listed;
 			}
 		}
 
