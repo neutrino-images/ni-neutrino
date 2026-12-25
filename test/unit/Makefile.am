@@ -250,6 +250,7 @@ coreapi_tests_SOURCES = \
 	coreapi/test_apply_osd.cpp \
 	gui/test_settingactive.cpp \
 	gui/test_settingfollow.cpp \
+	system/test_cutstring.cpp \
 	gui/test_yaftreap.cpp \
 	gui/test_ccpicturesize.cpp \
 	gui/test_opkgdeps.cpp \
