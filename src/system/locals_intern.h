@@ -2680,6 +2680,7 @@ const char * locale_real_names[] =
 	"parentallock.onsignal",
 	"parentallock.parentallock",
 	"parentallock.prompt",
+	"parentallock.settings_pin_hint",
 	"parentallock.zaptime",
 	"personalize.access",
 	"personalize.apply_settings",
