@@ -36,6 +36,7 @@
 #include "hintbox.h"
 #include <gui/widget/menue.h>
 #include <gui/components/cc_timer.h>
+#include <driver/abstime.h>
 #include <driver/fontrenderer.h>
 #include <system/debug.h>
 #include <system/settings.h>
@@ -252,6 +253,26 @@ void CHintBox::initTimeOutBar(bool do_init, int start_ticks)
 	}
 }
 
+void CHintBox::holdTimeOutBar()
+{
+	if (timeout_pb_timer)
+		timeout_pb_timer->stopTimer();
+}
+
+void CHintBox::resumeTimeOutBar(const uint64_t& timeout_end)
+{
+	if (!timeout_pb_timer || !timeout_pb)
+		return;
+
+	const int64_t remaining = (int64_t)timeout_end - (int64_t)time_monotonic_us();
+	if (remaining <= 0)
+		return;
+
+	/* Only whole ticks count here: the timer adds one as soon as it starts. */
+	timeout_pb->setValue(10*timeout - (int)((remaining + 99999)/100000));
+	timeout_pb_timer->startTimer();
+}
+
 int CHintBox::exec()
 {
 	CMenuWidget::Busy modal;
@@ -313,6 +334,7 @@ int CHintBox::exec()
 		}
 		else
 		{
+			holdTimeOutBar();
 			res = CNeutrinoApp::getInstance()->handleMsg(msg, data);
 			if (res & messages_return::unhandled)
 			{
@@ -320,6 +342,8 @@ int CHintBox::exec()
 				g_RCInput->postMsg(msg, data);
 				res = messages_return::cancel_all;
 			}
+			else if (!(res & (messages_return::cancel_info | messages_return::cancel_all)))
+				resumeTimeOutBar(timeoutEnd);
 		}
 	}
 
