@@ -1058,25 +1058,20 @@ int CTimerList::show()
 			loop = false;
 		}
 #endif
-		else if (msg == CRCInput::RC_help || msg == CRCInput::RC_info)
+		else if (!timerlist.empty() && (msg == CRCInput::RC_help || msg == CRCInput::RC_info))
 		{
 			CTimerd::responseGetTimer *timer = &timerlist[selected];
-			if (timer != NULL)
+			if (timer->eventType == CTimerd::TIMER_RECORD || timer->eventType == CTimerd::TIMER_REMOTEBOX || timer->eventType == CTimerd::TIMER_ZAPTO)
 			{
-				if (timer->eventType == CTimerd::TIMER_RECORD || timer->eventType == CTimerd::TIMER_ZAPTO || timer->eventType == CTimerd::TIMER_REMOTEBOX)
-				{
-					hide();
-					if (timer->epg_id != 0)
-					{
-						res = g_EpgData->show(timer->channel_id, timer->epg_id, &timer->epg_starttime);
-					}
-					else
-						ShowHint(LOCALE_MESSAGEBOX_INFO, LOCALE_EPGVIEWER_NOTFOUND);
-					if (res == menu_return::RETURN_EXIT_ALL)
-						loop = false;
-					else
-						update = true;
-				}
+				hide();
+				if (timer->epg_id != 0)
+					res = g_EpgData->show(timer->channel_id, timer->epg_id, &timer->epg_starttime);
+				else
+					ShowHint(LOCALE_MESSAGEBOX_INFO, LOCALE_EPGVIEWER_NOTFOUND);
+				if (res == menu_return::RETURN_EXIT_ALL)
+					loop = false;
+				else
+					update = true;
 			}
 		}
 		else if (CNeutrinoApp::getInstance()->listModeKey(msg))
