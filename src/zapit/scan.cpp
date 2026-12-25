@@ -79,6 +79,10 @@ bool CServiceScan::Start(scan_type_t mode, void * arg)
 
 	scan_mode = mode;
 	scan_arg = arg;
+	/* The mode of a provider scan lies on the stack of the caller, which may
+	   have returned by the time the thread runs. */
+	if (mode == SCAN_PROVIDER)
+		flags = *((int *)arg);
 	abort_scan = false;
 
         started = true;
@@ -572,7 +576,6 @@ void CServiceScan::SaveServices()
 
 bool CServiceScan::ScanProviders()
 {
-	flags = *((int *)scan_arg);
 	scanBouquetManager = new CBouquetManager();
 
 	printf("[scan] NIT %s, fta only: %s, satellites %s\n", flags & SCAN_NIT ? "yes" : "no",
