@@ -15,8 +15,8 @@ body examples their routes accepted	31
 body members the examples carry	30
 choice value names compared	589
 choices compared against a screen	0
-chooser call sites read	492
-chooser call sites read whole	492
+chooser call sites read	493
+chooser call sites read whole	493
 conditions checked	50
 defaults compared against the program	262
 defaults compared against this build's own load	260
@@ -30,18 +30,18 @@ fields with a stated label	1
 flags compared against a screen	8
 groups the document declares	22
 key code defaults compared against this build's own load	50
-key to field pairs read out of the program	613
+key to field pairs read out of the program	614
 keys compared against what the program reads	402
-keys read anywhere in the tree	743
-keys whose default the scan can compare	449
+keys read anywhere in the tree	744
+keys whose default the scan can compare	450
 labels compared against a chooser	8
 labels compared against a number chooser	0
 labels compared against a stated field	1
 labels compared against the locale names	482
-labels stated beside a field	485
+labels stated beside a field	486
 list, records and flag file rows	27
 lists and lists of records held to a read of the load	5
-locale names the program has	3469
+locale names the program has	3471
 memory backed folders tried	1
 number elements written and read back among their neighbours	147
 parameters the document describes	164

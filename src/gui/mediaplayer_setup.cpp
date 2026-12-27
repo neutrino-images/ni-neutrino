@@ -130,6 +130,9 @@ int CMediaPlayerSetup::showMediaPlayerSetup()
 	mediaSetup->addItem(GenericMenuSeparator);
 
 	addSetting(mediaSetup, "movieplayer_display_playtime");
+#if HAVE_ARM_HARDWARE || HAVE_MIPS_HARDWARE
+	addSetting(mediaSetup, "movieplayer_spectrum");
+#endif
 
 	addSetting(mediaSetup, "movieplayer_timeosd_while_searching");
 
