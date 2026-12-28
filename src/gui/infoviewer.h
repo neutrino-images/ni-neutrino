@@ -88,10 +88,13 @@ class CInfoViewer : public sigc::trackable
 	int            analogclock_offset;
 	fb_pixel_t*    analogclock_buf;
 
+	/* what the bar shows, and the front display with it; without a bar it is
+	   the live channel */
 	CSectionsdClient::CurrentNextInfo info_CurrentNext;
-	CSectionsdClient::CurrentNextInfo oldinfo;
         t_channel_id   current_channel_id;
         t_channel_id   current_epg_id;
+	/* the EPG of the live channel, see reportEPG() */
+	CSectionsdClient::CurrentNextInfo live_info;
 
 	COSDFader	fader;
 
@@ -151,7 +154,7 @@ class CInfoViewer : public sigc::trackable
 	void show_current_next(bool new_chan, int  epgpos);
 	void reset_allScala();
 	void check_channellogo_ca_SettingsChange();
-	void sendNoEpg(const t_channel_id channel_id);
+	void followLive();
 	/* a web channel's stream info on the two event lines; again: over a
 	   bar that was painted anew */
 	bool showLivestreamInfo(bool again = false);
@@ -200,8 +203,13 @@ class CInfoViewer : public sigc::trackable
 	void	killTitle();
 	/* the progress of what showMovieTitle() shows, the bar alone */
 	void	updateMovieProgress(int percent);
-	void	getEPG(const t_channel_id for_channel_id, CSectionsdClient::CurrentNextInfo &info);
-	CSectionsdClient::CurrentNextInfo getCurrentNextInfo() const { return info_CurrentNext; }
+	/* Looks up the EPG of the live channel, whatever the bar shows, and sends
+	   a message where it is not the one reported last. */
+	void	reportEPG();
+	/* the next EPG is reported in any case */
+	void	forgetEPG();
+	/* of the live channel, as reported last */
+	CSectionsdClient::CurrentNextInfo getCurrentNextInfo() const { return live_info; }
 	
 	void	showSubchan();
 	//void	Set_CA_Status(int Status);
