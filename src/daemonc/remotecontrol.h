@@ -102,6 +102,13 @@ class CRemoteControl
 
 		CRemoteControl();
 		void zapTo_ChannelID(const t_channel_id channel_id, const std::string &channame, int channum, const bool start_video = true);
+		/* Whether the picture of the channel zapit stands on may be shown:
+		   it is the channel shown here and not held back for the PIN. While
+		   a zap is under way, the two can stand on different channels. */
+		bool shows(const t_channel_id channel_id) const
+		{
+			return is_video_started && (channel_id == current_channel_id || channel_id == current_sub_channel_id);
+		}
 		void startvideo();
 		void stopvideo();
 		void queryAPIDs();
