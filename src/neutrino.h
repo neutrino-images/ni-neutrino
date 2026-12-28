@@ -411,6 +411,9 @@ public:
 	bool ownPainterOpen() { return channelList_painted || mode == NeutrinoModes::mode_pic || mode == NeutrinoModes::mode_ts; }
 	void zapTo(t_channel_id channel_id);
 	bool zapPossible(const t_channel_id channel_id);
+	/* whether the box shows the live channel, and not a film or another
+	   function in its place, or nothing in standby */
+	bool showsLive() const;
 	bool wakeupFromStandby(void);
 	void standbyToStandby(void);
 	bool hasPendingRecording(void);
