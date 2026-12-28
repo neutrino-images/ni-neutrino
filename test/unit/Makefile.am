@@ -572,6 +572,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/nof
 	scan/fixtures/unbusy-menu-exec-oneline.cpp scan/fixtures/busy-menu-exec-oneline.cpp \
 	scan/fixtures/unbusy-menu-exec-dot.cpp scan/fixtures/unbusy-menu-exec-bare.cpp \
 	scan/fixtures/unbusy-menu-exec-space.cpp \
+	scan/check-pip-lock.sh \
 	scan/check-signal-share.sh \
 	scan/check-stop-signal.sh \
 	scan/check-start-messages.sh \
@@ -987,6 +988,7 @@ scan-locale-hint-breaks:
 		echo "check-locale-hint-breaks.sh names $$got of the $$want menu.hint_bad_ lines and $$other others in locale-hint-breaks.locale and ends with $$rc; all of them, no other and 1 are due" >&2; exit 1; }
 
 scan-lua-row-icon:
+	@$(SHELL) $(srcdir)/scan/check-pip-lock.sh $(top_srcdir)
 	@$(SHELL) $(srcdir)/scan/check-lua-row-icon.sh $(top_srcdir)
 
 scan-lua-thread-integers:
