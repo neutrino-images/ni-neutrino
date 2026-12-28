@@ -206,6 +206,7 @@ coreapi_tests_SOURCES = \
 	driver/test_eventframe.cpp \
 	driver/test_tsaudiotype.cpp \
 	driver/test_eventaccept.cpp \
+	driver/test_pinrules.cpp \
 	driver/test_streamformat.cpp \
 	driver/test_recordtuner.cpp \
 	driver/test_keyrepeat.cpp \
@@ -442,6 +443,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/zapit/ca_pids.o \
 	$(top_builddir)/src/zapit/client/libzapitclient.a \
 	$(top_builddir)/src/driver/audioplay.o \
+	$(top_builddir)/src/driver/pinrules.o \
 	$(top_builddir)/src/driver/audiofile.o \
 	$(top_builddir)/src/driver/audiometadata.o \
 	$(top_builddir)/src/driver/netfile.o \

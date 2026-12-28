@@ -47,6 +47,7 @@ libneutrino_driver_a_SOURCES = \
 	moviecut.cpp \
 	movieinfo.cpp \
 	neutrinofonts.cpp \
+	pinrules.cpp \
 	radiotext.cpp \
 	radiotools.cpp \
 	rcinput.cpp \
