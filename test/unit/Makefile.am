@@ -279,6 +279,7 @@ coreapi_tests_SOURCES = \
 	coreapi/test_httpstatus.cpp \
 	httpd/test_httpjson.cpp \
 	eitd/test_xmltvtime.cpp \
+	scriptapi/test_scriptcurl.cpp \
 	httpd/test_router.cpp \
 	httpd/test_toolflag.cpp \
 	httpd/test_serverbridge.cpp \
@@ -378,6 +379,8 @@ coreapi_tests_SOURCES = \
 # along with a package, opkg_categories.o, which sorts its packages into
 # categories and searches them, and opkg_system.o, which knows those a box can
 # not do without.
+# script_curl.o is the download the Lua and the Python binding both make. It
+# reads the proxy out of the settings struct that test_postmsg.cpp defines.
 # helpers.o carries the spawn helper the shipped program uses, so the case that
 # pins what it does with an ampersand drives that object and not a copy. debug.o,
 # the json archive and the network library are what it needs besides;
@@ -427,6 +430,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/eitd/edvbstring.o \
 	$(top_builddir)/src/eitd/SIutils.o \
 	$(top_builddir)/src/eitd/xmltvtime.o \
+	$(top_builddir)/src/scriptapi/script_curl.o \
 	$(top_builddir)/src/timerd/timerwake.o \
 	$(top_builddir)/src/timerd/timerclock.o \
 	$(top_builddir)/src/timerd/timerepg.o \
