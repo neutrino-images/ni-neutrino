@@ -1229,6 +1229,7 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 
 				if (imdb_start)
 				{
+					bool repaint = tmdb_active;
 					if (tmdb_active)
 					{
 						tmdb_active = false;
@@ -1255,7 +1256,14 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 							timeoutEnd = CRCInput::calcTimeoutEnd(timeout);
 						}
 						else
+						{
+							if (repaint) // the texts of the other one are gone
+							{
+								showText(showPos, sy + toph);
+								showTimerEventBar(true, !mp_info && isCurrentEPG(channel_id), mp_info); //show buttons
+							}
 							ShowMsg(LOCALE_MESSAGEBOX_INFO, LOCALE_EPGVIEWER_NODETAILED, CMsgBox::mbrOk , CMsgBox::mbrOk);
+						}
 					}
 					else
 					{
@@ -1269,6 +1277,7 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 				}
 				else if (tmdb_start)
 				{
+					bool repaint = imdb_active;
 					if (imdb_active)
 					{
 						imdb_active = false;
@@ -1295,7 +1304,14 @@ int CEpgData::show(const t_channel_id channel_id, uint64_t a_id, time_t* a_start
 							timeoutEnd = CRCInput::calcTimeoutEnd(timeout);
 						}
 						else
+						{
+							if (repaint) // the texts of the other one are gone
+							{
+								showText(showPos, sy + toph);
+								showTimerEventBar(true, !mp_info && isCurrentEPG(channel_id), mp_info); //show buttons
+							}
 							ShowMsg(LOCALE_MESSAGEBOX_INFO, LOCALE_EPGVIEWER_NODETAILED, CMsgBox::mbrOk , CMsgBox::mbrOk);
+						}
 					}
 					else
 					{
