@@ -197,6 +197,7 @@ coreapi_tests_SOURCES = \
 	system/test_tostring.cpp \
 	system/test_shellword.cpp \
 	system/test_proxyaddress.cpp \
+	system/test_urlforlog.cpp \
 	system/test_stopsignal.cpp \
 	system/test_recordname.cpp \
 	system/test_m3u.cpp \

@@ -23,7 +23,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <system/httptool.h>
+#include <system/debug.h>
 #include <system/progressscale.h>
+#include <system/urlforlog.h>
 #include <gui/widget/progresswindow.h>
 
 #include <curl/curl.h>
@@ -433,9 +435,8 @@ printf("open file %s\n", req.target);
 printf("open file ok\n");
 #endif
 		}
-#ifdef DEBUG
-printf("url is %s\n", req.url.c_str());
-#endif
+		const std::string &url = req.url;
+		dprintf(DEBUG_DEBUG, "[CHTTPTool] url: %s\n", urlForLog(url).c_str());
 		curl = curl_easy_init();
 		if(curl)
 		{
@@ -479,9 +480,6 @@ printf("url is %s\n", req.url.c_str());
 			   refusal keeps its body. */
 			curl_easy_setopt(curl, CURLOPT_FAILONERROR, req.failOnError ? 1L : 0L);
 			curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, false);
-#ifdef DEBUG
-			curl_easy_setopt(curl, CURLOPT_VERBOSE, 1);
-#endif
 
 			if (!req.method.empty() && req.method != "GET")
 				curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, req.method.c_str());
@@ -519,9 +517,7 @@ printf("url is %s\n", req.url.c_str());
 			   same members from a screen. */
 			const std::string proxy = settingsText(g_settings.softupdate_proxyserver);
 			if (!proxy.empty()) {//use proxyserver
-#ifdef DEBUG
-printf("use proxyserver : %s\n", proxy.c_str());
-#endif
+				dprintf(DEBUG_DEBUG, "[CHTTPTool] proxy: %s\n", urlForLog(proxy).c_str());
 				curl_easy_setopt(curl, CURLOPT_PROXY, proxy.c_str());
 
 				const std::string proxyuser = settingsText(g_settings.softupdate_proxyusername);
