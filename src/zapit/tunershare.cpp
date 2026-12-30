@@ -48,6 +48,8 @@
 #include <hardware_caps.h>
 
 #include <arpa/inet.h>
+#include <ctype.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <ifaddrs.h>
@@ -512,6 +514,33 @@ std::string vtunerPath(int i)
 	return "/dev/misc/vtuner" + std::to_string(i);
 }
 
+/* Does a program (this one too) have the device open? The hd51 driver opens
+   a vtuner in use once more and then unregisters its frontend twice: a kernel
+   oops at the second close. So this is asked before opening one. */
+bool vtunerInUse(const std::string &path)
+{
+	DIR *proc = opendir("/proc");
+	if (!proc)
+		return false;
+	bool used = false;
+	while (struct dirent *p = used ? NULL : readdir(proc)) {
+		if (!isdigit((unsigned char)p->d_name[0]))
+			continue;
+		std::string dir = std::string("/proc/") + p->d_name + "/fd/";
+		DIR *fds = opendir(dir.c_str());
+		if (!fds)
+			continue;
+		while (struct dirent *f = used ? NULL : readdir(fds)) {
+			char target[64];
+			ssize_t n = readlink((dir + f->d_name).c_str(), target, sizeof(target));
+			used = n == (ssize_t)path.size() && path.compare(0, path.size(), target, n) == 0;
+		}
+		closedir(fds);
+	}
+	closedir(proc);
+	return used;
+}
+
 /* the NIM socket the driver made for a name: its frontend device */
 int frontendOf(const std::string &name)
 {
@@ -583,9 +612,13 @@ class VTuner
 		bool openIt(const std::string &type, std::string &error)
 		{
 			closeIt();
+			static std::mutex open_m; /* one looks for a free one at a time */
+			std::lock_guard<std::mutex> l(open_m);
 			for (int i = 0; i < MAX_VTUNERS && fd_ < 0; i++) {
 				if (access(vtunerPath(i).c_str(), F_OK) != 0)
 					break;
+				if (vtunerInUse(vtunerPath(i)))
+					continue;
 				fd_ = ::open(vtunerPath(i).c_str(), O_RDWR | O_CLOEXEC);
 				if (fd_ >= 0)
 					index_ = i;
