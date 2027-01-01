@@ -4125,16 +4125,6 @@ TIMER_START();
 	// stop_daemons() has all it takes down
 	stopsignal::ready();
 
-	/* The two causes deserve different words, and they are no longer the same
-	 * question: the PC build brings zapit up even without a tuner, so a
-	 * missing tuner has to be reported on its own rather than as a zapit
-	 * failure. It merely costs live TV, while a failed socket or thread with
-	 * a tuner present is a real defect worth an error box. */
-	if (CFEManager::getInstance()->getFrontendCount() == 0)
-		DisplayInfoMessage(g_Locale->getText(LOCALE_ZAPIT_NO_TUNER));
-	else if (! zapit_init)
-		DisplayErrorMessage(g_Locale->getText(LOCALE_ZAPIT_INIT_FAILED));
-
 	bootstatus->step(85, "mounts and plugins");
 #ifndef ASSUME_MDEV
 	mkdir("/media/sda1", 0755);
@@ -4192,6 +4182,18 @@ TIMER_START();
 	else
 		cGLCD::unlockIcon(cGLCD::MUTE);
 #endif
+
+	/* The two causes deserve different words, and they are no longer the same
+	 * question: the PC build brings zapit up even without a tuner, so a
+	 * missing tuner has to be reported on its own rather than as a zapit
+	 * failure. It merely costs live TV, while a failed socket or thread with
+	 * a tuner present is a real defect worth an error box. The box reads
+	 * messages, and handleMsg answers them with the volume, the mute icon and
+	 * the plugins: not ahead of those. */
+	if (CFEManager::getInstance()->getFrontendCount() == 0)
+		DisplayInfoMessage(g_Locale->getText(LOCALE_ZAPIT_NO_TUNER));
+	else if (! zapit_init)
+		DisplayErrorMessage(g_Locale->getText(LOCALE_ZAPIT_INIT_FAILED));
 
 	if (show_startwizard) {
 		bootstatus->hide();
