@@ -277,6 +277,7 @@ coreapi_tests_SOURCES = \
 	support/test_httpclient.cpp \
 	coreapi/test_httpstatus.cpp \
 	httpd/test_httpjson.cpp \
+	eitd/test_xmltvtime.cpp \
 	httpd/test_router.cpp \
 	httpd/test_toolflag.cpp \
 	httpd/test_serverbridge.cpp \
@@ -423,6 +424,7 @@ coreapi_tests_LDADD = \
 	$(top_builddir)/src/gui/opkg/opkg_system.o \
 	$(top_builddir)/src/eitd/edvbstring.o \
 	$(top_builddir)/src/eitd/SIutils.o \
+	$(top_builddir)/src/eitd/xmltvtime.o \
 	$(top_builddir)/src/timerd/timerwake.o \
 	$(top_builddir)/src/timerd/timerclock.o \
 	$(top_builddir)/src/timerd/timerepg.o \
