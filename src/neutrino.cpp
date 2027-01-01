@@ -7395,7 +7395,7 @@ void CNeutrinoApp::radioMode(bool rezap)
 
 	CRecordManager::getInstance()->StopAutoRecord();
 
-	if (mode != NeutrinoModes::mode_webtv && mode != NeutrinoModes::mode_webradio) {
+	if (mode != NeutrinoModes::mode_webradio) {
 		/*
 		  FIXME:
 		  frameBuffer->paintBackground() is clearing display.
