@@ -86,7 +86,7 @@ class CNetworkSetup : public CMenuTarget, CChangeObserver
 		int showNetworkNFSMounts(CNETFSMountGui *netfsMountGui);
 		void updateWlan();
 		int saveChangesDialog();
-		void applyNetworkSettings();
+		bool applyNetworkSettings();
 		void saveNetworkSettings();
 
 		bool checkIntSettings();

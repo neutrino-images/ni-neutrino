@@ -119,9 +119,13 @@ int CNetworkSetup::exec(CMenuTarget *parent, const std::string &actionKey)
 
 	if (actionKey == "networkapply")
 	{
-		applyNetworkSettings();
+		/* what was refused stays in the menu to be corrected */
+		if (!applyNetworkSettings())
+			return res;
 		readNetworkSettings();
-		backupNetworkSettings();
+		/* what was not written may still have to be restored */
+		if (settings_written)
+			backupNetworkSettings();
 		updateWlan();
 		return res;
 	}
@@ -651,7 +655,6 @@ void CNetworkSetup::prepareSettings()
 	networkConfig->hostname 	= network_hostname;
 
 	readNetworkSettings();
-	backupNetworkSettings();
 }
 
 typedef struct n_settings_t
@@ -721,26 +724,27 @@ void CNetworkSetup::saveNetworkSettings()
 
 	prepareSettings();
 	settings_written = networkConfig->commitConfig(true);
+	if (settings_written)
+		backupNetworkSettings();
 }
 
-//saves settings and apply
-void CNetworkSetup::applyNetworkSettings()
+//saves settings and apply, returns false when the settings were refused and nothing was done
+bool CNetworkSetup::applyNetworkSettings()
 {
 	dprintf(DEBUG_NORMAL, "[CNetworkSetup]\t[%s - %d], apply network settings...\n", __func__, __LINE__);
 
 	if (!networkConfig->canConfigure())
-		return;
+		return false;
 
 	if (!checkForIP())
-		return;
+		return false;
 
 	CHintBox hintBox(LOCALE_MESSAGEBOX_INFO, g_Locale->getText(LOCALE_NETWORKMENU_APPLY_SETTINGS));
 	hintBox.paint();
 
 	networkConfig->stopNetwork();
 	saveNetworkSettings();
-	/* said before the network comes up again, which takes a while with DHCP;
-	 * it comes up with the settings it had, the stop above has taken them down */
+	/* said before the network comes up again, which takes a while with DHCP */
 	if (!settings_written)
 	{
 		hintBox.hide();
@@ -750,6 +754,7 @@ void CNetworkSetup::applyNetworkSettings()
 	networkConfig->startNetwork();
 
 	hintBox.hide();
+	return true;
 }
 
 //open a message dialog with buttons,
@@ -807,6 +812,8 @@ void CNetworkSetup::restoreNetworkSettings()
 
 	networkConfig->commitConfig();
 	changeNotify(LOCALE_NETWORKMENU_SELECT_IF, NULL);
+	/* nothing is left to restore, also when an address is another one by now */
+	backupNetworkSettings();
 }
 
 bool CNetworkSetup::changeNotify(const neutrino_locale_t locale, void * /*Data*/)
