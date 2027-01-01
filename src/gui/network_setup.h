@@ -57,7 +57,6 @@ class CNetworkSetup : public CMenuTarget, CChangeObserver
 		std::string network_nameserver;
 		std::string network_gateway;
 		std::string network_hostname;
-		std::string wlan_status;
 		std::string mac_addr;
 
 		int old_network_dhcp;
@@ -75,6 +74,7 @@ class CNetworkSetup : public CMenuTarget, CChangeObserver
 		CGenericMenuActivate dhcpDisable;
 		CGenericMenuActivate configEnable;
 
+		CMenuForwarder *wlan_item;
 		void restoreNetworkSettings();
 		void prepareSettings();
 		void readNetworkSettings();
@@ -84,6 +84,7 @@ class CNetworkSetup : public CMenuTarget, CChangeObserver
 		int showInterfaceSelectMenu();
 		void showNetworkNTPSetup(CMenuWidget *menu_ntp);
 		int showNetworkNFSMounts(CNETFSMountGui *netfsMountGui);
+		void updateWlan();
 		int saveChangesDialog();
 		void applyNetworkSettings();
 		void saveNetworkSettings();

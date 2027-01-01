@@ -86,6 +86,7 @@ CNetworkSetup::CNetworkSetup(int wizard_mode)
 
 	is_wizard = wizard_mode;
 	settings_written = true;
+	wlan_item = NULL;
 
 	width = 40;
 
@@ -121,6 +122,7 @@ int CNetworkSetup::exec(CMenuTarget *parent, const std::string &actionKey)
 		applyNetworkSettings();
 		readNetworkSettings();
 		backupNetworkSettings();
+		updateWlan();
 		return res;
 	}
 	else if (actionKey == "networktest")
@@ -137,7 +139,7 @@ int CNetworkSetup::exec(CMenuTarget *parent, const std::string &actionKey)
 	{
 		CWlanSetup wlan;
 		res = wlan.exec(parent, "");
-		wlan_status = CWlanSetup::connectedNetwork();
+		updateWlan();
 		return res;
 	}
 #ifdef ENABLE_GUI_MOUNT
@@ -374,11 +376,10 @@ int CNetworkSetup::showNetworkSetup()
 	//------------------------------------------------
 	{
 		//wireless networks are the business of iwd or wpa_supplicant, reached through their own menu
-		const bool have_wlan = CWlanSetup::available();
-		wlan_status = have_wlan ? CWlanSetup::connectedNetwork() : "";
-		mf = new CMenuForwarder(LOCALE_NETWORKMENU_WLAN, have_wlan, wlan_status, this, "wlan");
-		mf->setHint("", LOCALE_MENU_HINT_NET_WLAN);
-		networkSettings->addItem(mf);
+		wlan_item = new CMenuForwarder(LOCALE_NETWORKMENU_WLAN, false, NULL, this, "wlan");
+		wlan_item->setHint("", LOCALE_MENU_HINT_NET_WLAN);
+		networkSettings->addItem(wlan_item);
+		updateWlan();
 		networkSettings->addItem(GenericMenuSeparatorLine);
 	}
 	//------------------------------------------------
@@ -430,8 +431,21 @@ int CNetworkSetup::showNetworkSetup()
 
 	dhcpDisable.Clear();
 	configEnable.Clear();
+	wlan_item = NULL;
 	delete networkSettings;
 	return ret;
+}
+
+/* the wireless daemon answers only while it has an interface: applying the
+ * settings may start it, and a network may be connected in its own menu */
+void CNetworkSetup::updateWlan()
+{
+	if (!wlan_item)
+		return;
+
+	const bool have_wlan = CWlanSetup::available();
+	wlan_item->setOption(have_wlan ? CWlanSetup::connectedNetwork() : "");
+	wlan_item->setActive(have_wlan);
 }
 
 /*
