@@ -326,7 +326,6 @@ int CNetworkSetup::showNetworkSetup()
 
 	dhcpDisable.Add(m1);
 	dhcpDisable.Add(m2);
-	dhcpDisable.Add(m3);
 	dhcpDisable.Add(m4);
 	dhcpDisable.Add(m5);
 
