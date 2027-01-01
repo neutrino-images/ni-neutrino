@@ -7806,6 +7806,16 @@ bool CNeutrinoApp::changeNotify(const neutrino_locale_t /*OptionName*/, void * /
 void CNeutrinoApp::stopDaemonsForFlash()
 {
 	stopsignal::begin();
+#ifdef ENABLE_NI_WEB
+	/* The requests read what is deleted next: one served after that can end the
+	   program, and with it the flash, half way through. As in ExitRun, the
+	   server goes first and then the tool calls of AI clients. */
+	httpd::stop();
+#ifdef ENABLE_MCP
+	if (!httpd::mcp::drain(httpd::mcp::limits().call_timeout_ms))
+		printf("[neutrino] calls of AI clients still running before the flash\n");
+#endif
+#endif
 	// Closed to the bouquet writers as in ExitRun.
 	coreapi::editgate::closing();
 	// as at a restart: AdZap's worker ends ahead of zapit
