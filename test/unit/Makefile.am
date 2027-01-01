@@ -495,7 +495,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/nof
 	scan/check-hook.sh scan/check-fieldtypes.sh \
 	scan/check-hardware.sh scan/pastes.awk scan/fixtures/pastes scan/check-cecmodes.sh scan/check-denominator.sh \
 	scan/check-sections.sh scan/check-color-defaults.sh scan/check-callback-boundary.sh scan/check-legacy-mount.sh \
-	scan/check-legacybridge-order.sh scan/check-legacy-levels.sh \
+	scan/check-legacy-levels.sh \
 	scan/check-server-credentials.sh scan/check-legacy-bodygate.sh \
 	scan/check-channellist-invalidation.sh \
 	scan/check-lock-counts-rebuilt.sh \
@@ -715,7 +715,6 @@ SCAN_CHECKS = \
 	scan-wiring-fixtures \
 	scan-hook \
 	scan-legacy-mount \
-	scan-legacybridge-order \
 	scan-legacy-levels \
 	scan-server-credentials \
 	scan-legacy-bodygate \
@@ -808,9 +807,6 @@ scan-hook:
 
 scan-legacy-mount:
 	@$(SHELL) $(srcdir)/scan/check-legacy-mount.sh $(top_srcdir)/src/neutrino.cpp
-
-scan-legacybridge-order:
-	@$(SHELL) $(srcdir)/scan/check-legacybridge-order.sh $(top_srcdir)/src/httpd/compat/legacybridge.cpp
 
 scan-legacy-levels:
 	@$(SHELL) $(srcdir)/scan/check-legacy-levels.sh $(top_srcdir)/src/httpd/compat/controlapi.cpp $(top_srcdir)/src/httpd/compat/levels.cpp

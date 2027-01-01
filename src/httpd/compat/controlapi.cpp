@@ -155,11 +155,6 @@ static const time_t EPG_WHOLE_FROM = std::numeric_limits<time_t>::min();
 static const time_t EPG_WHOLE_TO = std::numeric_limits<time_t>::max();
 
 //-----------------------------------------------------------------------------
-//=============================================================================
-// Initialization of static variables
-//=============================================================================
-std::string CControlAPI::PLUGIN_DIRS[PLUGIN_DIR_COUNT];
-
 static const char *getVersionInfoPath()
 {
 	if (access(IMAGE_METADATA_FILE, R_OK) == 0)
@@ -201,15 +196,20 @@ CControlAPI::CControlAPI(CNeutrinoAPI *_NeutrinoAPI)
    scripts/ below them used to be searched first, for the scripts the
    template pages ran; those pages are gone, and a script put where the
    web server serves files is no longer one this route runs. */
-void CControlAPI::init(CyhookHandler *)
+std::string CControlAPI::pluginDir(unsigned int index)
 {
-	if(PLUGIN_DIRS[0].empty())
+	switch (index)
 	{
-		PLUGIN_DIRS[0]=GAMESDIR;
-		PLUGIN_DIRS[1]=settingsText(g_settings.plugin_hdd_dir);
-		PLUGIN_DIRS[2]=PLUGINDIR_MNT;
-		PLUGIN_DIRS[3]=PLUGINDIR_VAR;
-		PLUGIN_DIRS[4]=PLUGINDIR;
+		case 0:
+			return GAMESDIR;
+		case 1:
+			return settingsText(g_settings.plugin_hdd_dir);
+		case 2:
+			return PLUGINDIR_MNT;
+		case 3:
+			return PLUGINDIR_VAR;
+		default:
+			return PLUGINDIR;
 	}
 }
 

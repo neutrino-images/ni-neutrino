@@ -22,9 +22,6 @@ void realDispatch(CyhookHandler &hh)
 	static CNeutrinoAPI neutrinoAPI;
 	static CControlAPI api(&neutrinoAPI);
 
-	// init() fills in the plugin folders /control/exec runs scripts from,
-	// once; the handlers Execute() dispatches to read them.
-	api.init(&hh);
 	api.Execute(&hh);
 }
 

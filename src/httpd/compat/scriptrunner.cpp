@@ -151,7 +151,7 @@ std::string yExecuteScript(std::string cmd) {
 	}
 
 	for (unsigned int i = 0; i < CControlAPI::PLUGIN_DIR_COUNT && !found; i++) {
-		fullfilename = CControlAPI::PLUGIN_DIRS[i] + "/" + script;
+		fullfilename = CControlAPI::pluginDir(i) + "/" + script;
 		// X_OK instead of readability: a script without the execute bit was
 		// counted as found and then returned silently empty output
 		if (access(fullfilename.c_str(), X_OK) != 0)
@@ -177,7 +177,7 @@ std::string yExecuteScript(std::string cmd) {
 		// A failed fork()/pipe() means resource exhaustion, not "wrong
 		// directory": stop instead of running a same-named script from a
 		// later one.
-		if (!yRunNoShell(fullfilename, CControlAPI::PLUGIN_DIRS[i], &argv[0], &shargv[0], result)) {
+		if (!yRunNoShell(fullfilename, CControlAPI::pluginDir(i), &argv[0], &shargv[0], result)) {
 			// say what really happened; the script was there, we just
 			// could not start it
 			// errno number rather than strerror(): nhttpd serves requests in
@@ -197,7 +197,7 @@ std::string yExecuteScript(std::string cmd) {
 		if (!launch_failed) {
 			printf("%s: script %s not found in:\n", __func__, script.c_str());
 			for (unsigned int i = 0; i < CControlAPI::PLUGIN_DIR_COUNT; i++) {
-				printf("\t%s\n", CControlAPI::PLUGIN_DIRS[i].c_str());
+				printf("\t%s\n", CControlAPI::pluginDir(i).c_str());
 			}
 		}
 		result = "error";

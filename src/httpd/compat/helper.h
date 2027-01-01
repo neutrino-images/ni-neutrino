@@ -4,7 +4,7 @@
 // these decides bytes a consumer already reads.
 //
 // yExecuteScript is not here: it is the one helper that reaches up into
-// controlapi.h for PLUGIN_DIRS, and this file is used by cases that have
+// controlapi.h for pluginDir(), and this file is used by cases that have
 // nothing to do with that. See scriptrunner.h.
 //=============================================================================
 
