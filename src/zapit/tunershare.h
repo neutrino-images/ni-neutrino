@@ -84,9 +84,11 @@ class CTunerShare
 		struct Box {
 			std::string id, name, model, version, address;
 			std::string system; // the software it runs ("neutrino", "evo"), empty when unknown
+			std::string running; // offline, but its address is online with another id: that one's system
 			bool online;     // heard within the last 15 s
 			bool share;      // it lends tuners
 			bool paired;     // this box holds its credential
+			bool client;     // it holds one of this box: may use its tuners
 			bool use;        // its tuners may be used here
 			bool compatible; // the two share a protocol version; if not: listed, not used
 			bool update_self; // not compatible, and this box is the older one
@@ -94,8 +96,9 @@ class CTunerShare
 		};
 		struct Client {
 			std::string id, name, address;
-			std::string system; // as in Box, known while it is heard
-			bool using_now;  // holds a tuner of this box at the moment
+			std::string system; // as in Box; empty: not heard since pairing
+			bool online;     // heard within the last 15 s
+			std::vector<int> tuners; // those of this box it holds at the moment
 		};
 		struct Remote {
 			std::string key;  // "<box id>/<tuner>"

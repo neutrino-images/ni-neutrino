@@ -1985,8 +1985,8 @@ menu.hint_timezone Select your timezone
 menu.hint_tmdb_api_key Type your TMDb API key. An empty input disables TMDb support
 menu.hint_tmdb_enabled Enable or disable TMDb support (themoviedb.org)
 menu.hint_tunershare Share tuners with other boxes in the network: lend your own, use theirs
-menu.hint_tunershare_box Details, pairing and use of this box
-menu.hint_tunershare_client This box may lease tuners of this one; OK revokes its access
+menu.hint_tunershare_box Details, pairing and use of this box.\n<- its tuners can be used here, -> own tuners are shared with it
+menu.hint_tunershare_client This box may lease tuners of this one; OK revokes its access until it is paired again
 menu.hint_tunershare_name The name other boxes see this box by
 menu.hint_tunershare_offer Offer this tuner to other boxes. It is only lent while this box does not need it itself
 menu.hint_tunershare_pair The other box shows a PIN on its TV, which is entered here
@@ -3174,7 +3174,7 @@ tunersetup.tunersetup Tuner setup
 tunershare.active receiving
 tunershare.boxes Boxes in the network
 tunershare.busy busy
-tunershare.clients Boxes using this box
+tunershare.clients Tuners lent to other boxes
 tunershare.free free
 tunershare.head Tuner sharing
 tunershare.incompatible incompatible
@@ -3199,7 +3199,10 @@ tunershare.pin_hint the PIN the other box shows on its TV
 tunershare.rec_waiting Tuner sharing: %s took its tuner back, the recording waits for a free tuner
 tunershare.refresh Refresh
 tunershare.remotes Tuners of other boxes in use
+tunershare.revoke Revoke access to own tuners
 tunershare.revoke_ask Revoke the access of %s to the tuners of this box?
+tunershare.runs_id now runs with a new ID
+tunershare.runs_system now runs %s
 tunershare.share Lend tuners
 tunershare.unpair Unpair
 tunershare.update_other %s needs an update

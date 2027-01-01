@@ -849,6 +849,7 @@ struct TunerShareImpl {
 	int udp_fd, listen_fd;
 	std::thread hb_thread, accept_thread;
 	std::atomic<bool> quit, announce_now;
+	bool saved_old = false; /* cfg has news of the paired boxes that is not in the file */
 	std::atomic<int> connections;
 	bool started;
 
@@ -1041,6 +1042,33 @@ struct TunerShareImpl {
 		}
 	}
 
+	/* m held. What is saved of a paired box (in "boxes" or "clients") as
+	   its heartbeat has it now: pairing saw it once, name and address change.
+	   true: something changed */
+	bool refreshSaved(const char *list, const Peer &p)
+	{
+		if (!static_cast<const Json::Value &>(cfg)[list].isMember(p.id))
+			return false;
+		Json::Value &c = cfg[list][p.id];
+		Json::Value was = c;
+		if (!p.name.empty())
+			c["name"] = p.name;
+		c["address"] = p.address;
+		c["system"] = p.system;
+		return c != was;
+	}
+
+	/* m held. The system that answers at the address of a box that is not
+	   heard: neutrino and evo on one box have an id each, as has a box after
+	   a reset. Empty: nobody is there */
+	std::string runningAt(const std::string &id, const std::string &address)
+	{
+		for (std::map<std::string, Peer>::iterator it = peers.begin(); it != peers.end(); ++it)
+			if (it->first != id && it->second.online() && !address.empty() && it->second.address == address)
+				return it->second.system;
+		return "";
+	}
+
 	void heard(const std::string &msg, uint32_t from)
 	{
 		if (!privateIPv4(from))
@@ -1077,7 +1105,16 @@ struct TunerShareImpl {
 		p.share = p.compatible() && j.get("share", false).asBool();
 		p.tuners = p.compatible() && j["tuners"].isArray() ? j["tuners"] : Json::Value(Json::arrayValue);
 		p.seen = Clock::now();
+		bool changed = refreshSaved("boxes", p);
+		changed = refreshSaved("clients", p) || changed;
+		saved_old = saved_old || changed;
 		if (fresh) {
+			/* written when a box comes only: two boxes with the same id (a
+			   copied configuration) would write the flash every 5 s */
+			if (saved_old) {
+				saved_old = false;
+				save();
+			}
 			if (p.compatible())
 				INFO("tunershare: box %s (%s, %s) in the network", p.name.c_str(), p.model.c_str(), p.address.c_str());
 			else
@@ -1253,6 +1290,9 @@ struct TunerShareImpl {
 			c["name"] = name;
 			c["token"] = token;
 			c["address"] = ipText(addr);
+			std::map<std::string, Peer>::iterator p = peers.find(id);
+			if (p != peers.end())
+				refreshSaved("clients", p->second);
 			save();
 		}
 		INFO("tunershare: paired with %s (%s)", name.c_str(), ipText(addr).c_str());
@@ -2243,12 +2283,17 @@ std::vector<CTunerShare::Box> CTunerShare::getBoxes()
 	Json::Value::Members mem = boxes.getMemberNames();
 	for (size_t i = 0; i < mem.size(); i++)
 		ids.insert(mem[i]);
+	const Json::Value &clients = static_cast<const Json::Value &>(d->cfg)["clients"];
+	mem = clients.getMemberNames();
+	for (size_t i = 0; i < mem.size(); i++)
+		ids.insert(mem[i]);
 	for (std::set<std::string>::iterator id = ids.begin(); id != ids.end(); ++id) {
 		Box b;
 		const Json::Value &c = boxes[*id];
 		std::map<std::string, Peer>::iterator p = d->peers.find(*id);
 		b.id = *id;
 		b.paired = !c.get("token", "").asString().empty();
+		b.client = clients.isMember(*id);
 		b.use = c.get("use", true).asBool();
 		b.online = p != d->peers.end() && p->second.online();
 		b.share = b.online && p->second.share;
@@ -2272,10 +2317,16 @@ std::vector<CTunerShare::Box> CTunerShare::getBoxes()
 				tu.free = t.get("free", false).asBool();
 				b.tuners.push_back(tu);
 			}
-		} else
-			b.name = c.get("name", *id).asString();
-		if (!b.online && !b.paired)
+		} else {
+			const Json::Value &cl = clients[*id];
+			b.name = c.get("name", cl.get("name", *id)).asString();
+			b.system = c.get("system", cl.get("system", "")).asString();
+			b.address = c.get("address", cl.get("address", "")).asString();
+		}
+		if (!b.online && !b.paired && !b.client)
 			continue;
+		if (!b.online)
+			b.running = d->runningAt(*id, b.address);
 		out.push_back(b);
 	}
 	return out;
@@ -2321,6 +2372,7 @@ bool CTunerShare::completePairing(const std::string &box_id, const std::string &
 	b["name"] = ans.get("name", p.name).asString();
 	b["token"] = token;
 	b["use"] = true;
+	d->refreshSaved("boxes", p);
 	d->lost.erase(box_id);
 	d->save();
 	INFO("tunershare: paired with %s", p.name.c_str());
@@ -2352,13 +2404,12 @@ std::vector<CTunerShare::Client> CTunerShare::getClients()
 		cl.id = mem[i];
 		cl.name = c[mem[i]].get("name", mem[i]).asString();
 		cl.address = c[mem[i]].get("address", "").asString();
+		cl.system = c[mem[i]].get("system", "").asString();
 		std::map<std::string, Peer>::iterator p = d->peers.find(cl.id);
-		if (p != d->peers.end())
-			cl.system = p->second.system;
-		cl.using_now = false;
+		cl.online = p != d->peers.end() && p->second.online();
 		for (std::map<std::string, std::shared_ptr<Lease> >::iterator it = d->leases.begin(); it != d->leases.end(); ++it)
-			if (it->second->from == cl.id)
-				cl.using_now = true;
+			if (it->second->from == cl.id && it->second->fe)
+				cl.tuners.push_back(it->second->fe->getNumber());
 		out.push_back(cl);
 	}
 	return out;
