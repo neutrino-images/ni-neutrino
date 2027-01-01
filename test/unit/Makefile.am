@@ -567,6 +567,7 @@ EXTRA_DIST = support/catch.hpp support/fakes.h support/fetchserver.h support/nof
 	scan/fixtures/unbusy-menu-exec-space.cpp \
 	scan/check-signal-share.sh \
 	scan/check-stop-signal.sh \
+	scan/check-start-messages.sh \
 	scan/check-timerd-clock.sh \
 	scan/strip-comments.awk scan/blank-if0.awk scan/bounds.awk scan/pairs.awk scan/fields.awk \
 	scan/keyvals.awk scan/choices.awk scan/enums.awk scan/labels.awk \
@@ -1005,6 +1006,7 @@ scan-locale-work:
 scan-button-label-defaults:
 	@$(SHELL) $(srcdir)/scan/check-signal-share.sh $(top_srcdir)
 	@$(SHELL) $(srcdir)/scan/check-stop-signal.sh $(top_srcdir)
+	@$(SHELL) $(srcdir)/scan/check-start-messages.sh $(top_srcdir)
 	@$(SHELL) $(srcdir)/scan/check-timerd-clock.sh $(top_srcdir)
 	@$(SHELL) $(srcdir)/scan/check-button-label-defaults.sh $(top_srcdir)
 
