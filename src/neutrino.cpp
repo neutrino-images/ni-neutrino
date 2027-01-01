@@ -4351,7 +4351,9 @@ void CNeutrinoApp::RealRun()
 	if (g_settings.power_standby || init_cec_setting || file_exists(FLAGDIR "/.power_standby"))
 	{
 		unlink(FLAGDIR "/.power_standby");
-		standbyMode(true, true);
+		// Unless a window of the start took a standby already.
+		if (mode != NeutrinoModes::mode_standby)
+			standbyMode(true, true);
 	}
 
 	//cCA::GetInstance()->Ready(true);
