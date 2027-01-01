@@ -177,6 +177,7 @@ int CNetworkSetup::exec(CMenuTarget *parent, const std::string &actionKey)
 		if (result ==  CMsgBox::mbrYes)
 		{
 			restoreNetworkSettings();
+			updateWlan();
 		}
 		return res;
 	}
@@ -519,7 +520,7 @@ void CNetworkSetup::updateWlan()
 		return;
 
 	const bool have_wlan = CWlanSetup::available();
-	wlan_item->setOption(have_wlan ? CWlanSetup::connectedNetwork() : "");
+	wlan_item->setOption(have_wlan ? CWlanSetup::connectedNetwork(g_settings.ifname) : "");
 	wlan_item->setActive(have_wlan);
 }
 
@@ -918,6 +919,7 @@ bool CNetworkSetup::changeNotify(const neutrino_locale_t locale, void * /*Data*/
 
 		configEnable.Activate(CNetworkConfig::getInstance()->canConfigure());
 		changeNotify(LOCALE_NETWORKMENU_DHCP, &CNetworkConfig::getInstance()->inet_static);
+		updateWlan();
 	}
 	else if (locale == LOCALE_NETWORKMENU_DHCP)
 	{
