@@ -85,6 +85,7 @@ CNetworkSetup::CNetworkSetup(int wizard_mode)
 	networkConfig = CNetworkConfig::getInstance();
 
 	is_wizard = wizard_mode;
+	settings_written = true;
 
 	width = 40;
 
@@ -705,7 +706,7 @@ void CNetworkSetup::saveNetworkSettings()
 	dprintf(DEBUG_NORMAL, "[CNetworkSetup]\t[%s - %d], saving current network settings...\n", __func__, __LINE__);
 
 	prepareSettings();
-	networkConfig->commitConfig();
+	settings_written = networkConfig->commitConfig();
 }
 
 //saves settings and apply
@@ -724,6 +725,14 @@ void CNetworkSetup::applyNetworkSettings()
 
 	networkConfig->stopNetwork();
 	saveNetworkSettings();
+	/* said before the network comes up again, which takes a while with DHCP;
+	 * it comes up with the settings it had, the stop above has taken them down */
+	if (!settings_written)
+	{
+		hintBox.hide();
+		ShowMsg(LOCALE_MAINSETTINGS_NETWORK, LOCALE_NETWORKMENU_ERROR_NOT_WRITTEN, CMsgBox::mbrOk, CMsgBox::mbOk, NEUTRINO_ICON_ERROR, width);
+		hintBox.paint();
+	}
 	networkConfig->startNetwork();
 
 	hintBox.hide();
