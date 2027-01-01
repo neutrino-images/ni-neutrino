@@ -2583,6 +2583,7 @@ const char * locale_real_names[] =
 	"networkmenu.wlan_hidden",
 	"networkmenu.wlan_known",
 	"networkmenu.wlan_passphrase_invalid",
+	"networkmenu.wlan_unavailable",
 	"networkmenu.wlan_unsupported",
 	"neutrino_starting",
 	"nfs.active_shares",
