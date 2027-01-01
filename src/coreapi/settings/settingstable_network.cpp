@@ -33,10 +33,11 @@ namespace
    into interface and time server on one side and the three proxy fields on the
    other is not in the table.
 
-   Most of the network settings are not here. The address, the netmask, the
-   broadcast, the gateway, the name server, the host name, the wireless name and
-   its key, the DHCP switch and the flag that brings the network up at start are
-   all members of CNetworkConfig, which keeps a file of its own.
+   Most of the network screen is not here. The address, the netmask, the
+   broadcast, the gateway, the name server, the host name, the DHCP switch and
+   the flag that brings the network up at start are all members of
+   CNetworkConfig, which keeps a file of its own, and the screen copies them
+   through members of its own besides, CNetworkSetup::readNetworkSettings().
 
    Two more groups declare nothing at all. The web server values live in an
    object of their own and are handed to the layer that owns the server's own
