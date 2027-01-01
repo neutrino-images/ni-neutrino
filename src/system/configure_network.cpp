@@ -187,7 +187,7 @@ bool CNetworkConfig::modified_from_orig(void)
 #endif
 }
 
-bool CNetworkConfig::commitConfig(void)
+bool CNetworkConfig::commitConfig(bool start)
 {
 	if (!canConfigure())
 	{
@@ -195,7 +195,7 @@ bool CNetworkConfig::commitConfig(void)
 		return true;
 	}
 
-	bool modified = modified_from_orig();
+	bool modified = modified_from_orig() || (start && !backendHasSetup());
 	bool nameserver_changed = (nameserver != orig_nameserver);
 
 	if (modified && orig_hostname != hostname)
@@ -210,7 +210,7 @@ bool CNetworkConfig::commitConfig(void)
 	}
 
 	/* what was not written stays a change, the menu asks for it again */
-	if (!backendCommit(modified, nameserver_changed))
+	if (!backendCommit(modified, nameserver_changed, start))
 		return false;
 
 	if (modified || nameserver_changed)
