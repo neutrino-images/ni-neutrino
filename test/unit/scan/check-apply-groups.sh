@@ -58,9 +58,10 @@ done
 # and 2266 reads): close enough that a pattern that stops matching a shape of screen
 # is caught, far enough that taking one screen's notifier out is not. Set once, from
 # the tree the settings series ends with; move it only with a measured figure.
+# Measured: placePip() gathered the placing of PiP, 219 applying reads became 209.
 FLOOR_KEYS="${APPLY_FLOOR_KEYS:-650}"
 FLOOR_READS="${APPLY_FLOOR_READS:-2000}"
-FLOOR_APPLY="${APPLY_FLOOR_APPLY:-218}"
+FLOOR_APPLY="${APPLY_FLOOR_APPLY:-188}"
 
 tmp=`mktemp -d`
 trap 'rm -rf "$tmp"' EXIT

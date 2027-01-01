@@ -3928,8 +3928,7 @@ TIMER_START();
 	videoDecoder->SetCECEventCallback(cecEvent);
 #endif
 #if ENABLE_PIP
-	if (pipVideoDecoder[0] != NULL)
-		pipVideoDecoder[0]->Pig(pip_recalc_pos_x(g_settings.pip_x), pip_recalc_pos_y(g_settings.pip_y), g_settings.pip_width, g_settings.pip_height, g_settings.screen_width, g_settings.screen_height);
+	placePip(mode);
 #endif
 
 	// reset videodecoder to fullscreen
@@ -4278,8 +4277,7 @@ TIMER_STOP("################################## after all #######################
 	if (g_info.hw_caps->can_pip)
 	{
 		CZapit::getInstance()->OpenPip(0);
-		if (pipVideoDecoder[0])
-			pipVideoDecoder[0]->Pig(pip_recalc_pos_x(g_settings.pip_x), pip_recalc_pos_y(g_settings.pip_y), g_settings.pip_width, g_settings.pip_height, frameBuffer->getScreenWidth(true), frameBuffer->getScreenHeight(true));
+		placePip(NeutrinoModes::mode_tv);
 		usleep(100);
 		CZapit::getInstance()->StopPip(0);
 	}
@@ -6999,10 +6997,7 @@ void CNeutrinoApp::tvMode(bool rezap)
 
 #ifdef ENABLE_PIP
 	if (g_info.hw_caps->can_pip)
-	{
-		if (pipVideoDecoder[0])
-			pipVideoDecoder[0]->Pig(pip_recalc_pos_x(g_settings.pip_x), pip_recalc_pos_y(g_settings.pip_y), g_settings.pip_width, g_settings.pip_height, frameBuffer->getScreenWidth(true), frameBuffer->getScreenHeight(true));
-	}
+		placePip(NeutrinoModes::mode_tv);
 #endif
 
 #if 0
@@ -7388,8 +7383,7 @@ void CNeutrinoApp::radioMode(bool rezap)
 #ifdef ENABLE_PIP
 	if (g_info.hw_caps->can_pip)
 	{
-		if (pipVideoDecoder[0])
-			pipVideoDecoder[0]->Pig(pip_recalc_pos_x(g_settings.pip_radio_x), pip_recalc_pos_y(g_settings.pip_radio_y), g_settings.pip_radio_width, g_settings.pip_radio_height, frameBuffer->getScreenWidth(true), frameBuffer->getScreenHeight(true));
+		placePip(NeutrinoModes::mode_radio);
 	}
 #endif
 
@@ -7509,7 +7503,7 @@ void CNeutrinoApp::StartAVInputPiP()
 		pipVideoDemux[0]->Start();
 		pipVideoDecoder[0]->Start(0, 0, 0);
 		pipVideoDecoder[0]->open_AVInput_Device();
-		pipVideoDecoder[0]->Pig(pip_recalc_pos_x(g_settings.pip_x), pip_recalc_pos_y(g_settings.pip_y), g_settings.pip_width, g_settings.pip_height, g_settings.screen_width, g_settings.screen_height);
+		placePip(mode);
 		pipVideoDecoder[0]->ShowPig(1);
 	}
 	avinput_pip = true;
@@ -8435,8 +8429,7 @@ void CNeutrinoApp::StartRadioPip()
 			 channel->Locked() != (g_settings.parentallock_defaultlocked != 0)))
 		return;
 
-	if (StartPip(channel_id) && pipVideoDecoder[0])
-		pipVideoDecoder[0]->Pig(pip_recalc_pos_x(g_settings.pip_radio_x), pip_recalc_pos_y(g_settings.pip_radio_y), g_settings.pip_radio_width, g_settings.pip_radio_height, frameBuffer->getScreenWidth(true), frameBuffer->getScreenHeight(true));
+	StartPip(channel_id);
 }
 
 bool CNeutrinoApp::StartPip(const t_channel_id channel_id, int pip)
@@ -8469,11 +8462,6 @@ bool CNeutrinoApp::StartPip(const t_channel_id channel_id, int pip)
 	return ret;
 }
 
-int CNeutrinoApp::pip_recalc_pos_x(int x)
-{
-	return pip_recalc_pos_x(x, g_settings.pip_width, g_settings.pip_rotate_lastpos);
-}
-
 int CNeutrinoApp::pip_recalc_pos_x(int x, int width, int pos)
 {
 	int new_x = x;
@@ -8492,11 +8480,6 @@ int CNeutrinoApp::pip_recalc_pos_x(int x, int width, int pos)
 			break;
 	}
 	return new_x;
-}
-
-int CNeutrinoApp::pip_recalc_pos_y(int y)
-{
-	return pip_recalc_pos_y(y, g_settings.pip_height, g_settings.pip_rotate_lastpos);
 }
 
 int CNeutrinoApp::pip_recalc_pos_y(int y, int height, int pos)
@@ -8519,6 +8502,20 @@ int CNeutrinoApp::pip_recalc_pos_y(int y, int height, int pos)
 	return new_y;
 }
 
+void CNeutrinoApp::placePip(int for_mode, int pip)
+{
+	if (!pipVideoDecoder[pip])
+		return;
+
+	const bool radio = for_mode == NeutrinoModes::mode_radio || for_mode == NeutrinoModes::mode_webradio;
+	const int x = radio ? g_settings.pip_radio_x : g_settings.pip_x;
+	const int y = radio ? g_settings.pip_radio_y : g_settings.pip_y;
+	const int width = radio ? g_settings.pip_radio_width : g_settings.pip_width;
+	const int height = radio ? g_settings.pip_radio_height : g_settings.pip_height;
+
+	pipVideoDecoder[pip]->Pig(pip_recalc_pos_x(x, width, g_settings.pip_rotate_lastpos), pip_recalc_pos_y(y, height, g_settings.pip_rotate_lastpos), width, height, frameBuffer->getScreenWidth(true), frameBuffer->getScreenHeight(true));
+}
+
 void CNeutrinoApp::pip_rotate(int cw)
 {
 	if (pipVideoDecoder[0] && !pipVideoDecoder[0]->getBlank())
@@ -8529,7 +8526,7 @@ void CNeutrinoApp::pip_rotate(int cw)
 		if (g_settings.pip_rotate_lastpos > PIP_DOWN_LEFT)
 			g_settings.pip_rotate_lastpos = PIP_UP_LEFT;
 
-		pipVideoDecoder[0]->Pig(pip_recalc_pos_x(g_settings.pip_x), pip_recalc_pos_y(g_settings.pip_y), g_settings.pip_width, g_settings.pip_height, g_settings.screen_width, g_settings.screen_height);
+		placePip(mode);
 	}
 }
 #endif
