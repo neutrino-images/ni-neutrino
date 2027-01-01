@@ -3576,7 +3576,6 @@ void CNeutrinoApp::InitZapitClient()
 		CZapitClient::EVT_PMT_CHANGED,
 		CZapitClient::EVT_TUNE_COMPLETE,
 		CZapitClient::EVT_BACK_ZAP_COMPLETE,
-		CZapitClient::EVT_WEBTV_ZAP_COMPLETE,
 	};
 
 	for (size_t i = 0; i < sizeof(zapit_event) / sizeof(zapit_event[0]); i++)
@@ -3951,6 +3950,11 @@ TIMER_START();
 	bootstatus->step(45, "zapit client");
 	InitZapitClient();
 	g_Zapit->setStandby(false);
+	/* Leaving its standby, zapit zaps to the last channel by itself, and
+	   InitZapper zaps to it again. A web channel starts on this event, and
+	   its script runs with it, so the event is asked for only here: zapit
+	   answers setStandby when its own zap is through. */
+	g_Zapit->registerEvent(CZapitClient::EVT_WEBTV_ZAP_COMPLETE, 222, NEUTRINO_UDS_NAME);
 
 	/* Decided ahead of the phase because the phase starts the CEC link, and a box
 	   woken for a recording leaves the television alone until it is woken for real. */
