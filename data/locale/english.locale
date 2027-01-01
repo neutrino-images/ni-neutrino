@@ -836,6 +836,7 @@ flashupdate.new_notfound No new images found
 flashupdate.ng_noflash USB-Image active, update canceled!
 flashupdate.noversion Version check is only supported via online updates.\nAre you sure that you want to continue?
 flashupdate.ofgwrite_failed ofgwrite did not finish writing partition %d (error %d).\nThe start partition was not changed.
+flashupdate.ofgwrite_nospace There is not enough free space or memory to unpack the image.\nNothing was written.\n\nPlease attach a hard disk or a USB stick, or restart the box.
 flashupdate.programmingflash programming flash
 flashupdate.proxypassword Password
 flashupdate.proxypassword_hint1 enter the proxyserver password

@@ -863,6 +863,7 @@ const char * locale_real_names[] =
 	"flashupdate.ng_noflash",
 	"flashupdate.noversion",
 	"flashupdate.ofgwrite_failed",
+	"flashupdate.ofgwrite_nospace",
 	"flashupdate.programmingflash",
 	"flashupdate.proxypassword",
 	"flashupdate.proxypassword_hint1",

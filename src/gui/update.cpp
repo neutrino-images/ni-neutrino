@@ -68,6 +68,7 @@
 #include <curl/types.h>
 #endif
 
+#include <errno.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <pthread.h>
@@ -742,6 +743,11 @@ int CFlashUpdate::exec(CMenuTarget *parent, const std::string &actionKey)
 			/* The box goes on starting the partition it was set to
 			   before, which may be another one than it runs now. */
 			unlink("/tmp/.flash.start");
+			if (flash_res == ENOSPC) // from ofgwrite_caller: no room to unpack the image
+			{
+				DisplayErrorMessage(g_Locale->getText(LOCALE_FLASHUPDATE_OFGWRITE_NOSPACE));
+				return menu_return::RETURN_REPAINT;
+			}
 			char errmsg[512];
 			snprintf(errmsg, sizeof(errmsg), g_Locale->getText(LOCALE_FLASHUPDATE_OFGWRITE_FAILED), selected, flash_res);
 			DisplayErrorMessage(errmsg);
