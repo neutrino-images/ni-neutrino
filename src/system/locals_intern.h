@@ -2542,6 +2542,7 @@ const char * locale_real_names[] =
 	"networkmenu.state_not_connected",
 	"networkmenu.test",
 	"networkmenu.wlan",
+	"networkmenu.wlan_check_passphrase",
 	"networkmenu.wlan_connected",
 	"networkmenu.wlan_connecting",
 	"networkmenu.wlan_disconnect",
