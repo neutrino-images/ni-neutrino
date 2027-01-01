@@ -3076,7 +3076,7 @@ void CControlAPI::SendTimers(CyhookHandler *hh)
 
 		// epg title
 		std::string title = timer.title;
-		if(timer.epg_id!=0) {
+		if(timer.epg_id!=0 && !timer.title_given) {
 			CEPGData epgdata;
 			if (CEitManager::getInstance()->getEPGid(timer.epg_id, timer.epg_start, &epgdata))
 				title = epgdata.title;
