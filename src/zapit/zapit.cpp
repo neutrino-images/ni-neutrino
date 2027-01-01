@@ -1241,7 +1241,9 @@ bool CZapit::StartPip(const t_channel_id channel_id, int pip)
 	if (!need_lock && !SAME_TRANSPONDER(newchannel->getChannelID(), live_channel_id))
 		SetCurrentChannelID(newchannel->getChannelID());
 
-	bool parsed = TuneChannel(frontend, newchannel, transponder_change) && ParsePatPmt(newchannel);
+	/* a radio channel has no picture for PiP */
+	bool parsed = TuneChannel(frontend, newchannel, transponder_change) && ParsePatPmt(newchannel)
+		&& newchannel->getVideoPid();
 #if defined(DYNAMIC_DEMUX) && !HAVE_CST_HARDWARE
 	newchannel->setRecordDemux(recdemux);
 #endif
