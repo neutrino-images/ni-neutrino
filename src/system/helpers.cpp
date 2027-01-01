@@ -2811,6 +2811,9 @@ void exportProxySettings()
 		unsetenv("http_proxy");
 	else
 		setenv("http_proxy", address.c_str(), 1);
+
+	/* Without a proxy it changes nothing, so it is never taken out. */
+	setenv("no_proxy", "localhost,127.0.0.1", 0);
 }
 
 bool isDigitWord(std::string str)
