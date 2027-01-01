@@ -263,8 +263,8 @@ void CMiscMenue::showMiscSettingsMenuGeneral(CMenuWidget *ms_general)
 	ms_general->addItem(md);
 
 #if !HAVE_CST_HARDWARE
-	/* libstb-hal's debug output, by component; start_neutrino hands it to
-	   the next start of neutrino */
+	/* libstb-hal's debug output, by component; neutrino.sh hands it to the
+	   next start of neutrino */
 	CMenuWidget *ms_hal_debug = new CMenuWidget(LOCALE_MISCSETTINGS_GENERAL, NEUTRINO_ICON_SETTINGS, width, MN_WIDGET_ID_MISCSETUP_HAL_DEBUG);
 	ms_hal_debug->addIntroItems(LOCALE_MISCSETTINGS_HAL_DEBUG);
 	const char *const hal_debug_keys[] =

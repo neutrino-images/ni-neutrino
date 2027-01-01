@@ -7,7 +7,7 @@ E=0
 
 sync
 sleep 2
-killall start_neutrino;	E=$(($E+$?))
+killall neutrino.sh;	E=$(($E+$?))
 killall neutrino;	E=$(($E+$?))
 sleep 3
 
